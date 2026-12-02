@@ -15,7 +15,8 @@ and what it costs. The format is [MADR](https://adr.github.io/madr/).
 | [0008](0008-type-chinese-as-bash-escapes.md) | Type Chinese as bash escapes | Accepted |
 | [0009](0009-keep-the-compact-single-window-layout.md) | Keep the compact single-window layout | Accepted |
 | [0010](0010-type-chinese-for-windows-through-powershell.md) | Type Chinese for Windows programs through PowerShell | Accepted |
-| [0011](0011-update-from-signed-github-releases.md) | Update from signed GitHub releases | Accepted |
+| [0011](0011-update-from-signed-github-releases.md) | Update from signed GitHub releases | Accepted; signing superseded by 0012 |
+| [0012](0012-sign-releases-with-a-self-signed-certificate.md) | Sign releases with a self-signed certificate | Accepted |
 
 ## Writing a new record
 

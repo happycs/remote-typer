@@ -109,8 +109,8 @@ up by **Check for Updates…** ([ADR 0011](adr/0011-update-from-signed-github-re
 1. Raise `CFBundleShortVersionString` in `Resources/Info.plist`, for example to
    `0.2.0`, and commit.
 2. Run `scripts/package-release.sh artifacts/release-keys/remote-typer-update.private-key`.
-   It refuses to run with uncommitted changes. It builds an ad-hoc signed arm64 app in
-   `build/release` (leaving `build/RemoteTyper.app` alone), and writes
+   It refuses to run with uncommitted changes. It builds an arm64 app signed with the
+   release certificate in `build/release` (leaving `build/RemoteTyper.app` alone), and writes
    `RemoteTyper-arm64.dmg`, `RemoteTyper.zip` and `RemoteTyper.zip.sig`.
 3. Create a GitHub release tagged `v0.2.0` (not a draft or prerelease) and attach the
    three files with exactly those names. Don't recompress or rename the zip after
@@ -121,6 +121,28 @@ password manager. Without it, installed copies can't update. Only the public key
 committed, in `Sources/RemoteTyper/UpdateTrust.swift`; `scripts/build-app.sh` also
 writes it into `Info.plist` as `RemoteTyperUpdatePublicKey`, and the signing tool
 refuses a private key that doesn't match it. Don't change the public key.
+
+### Release certificate
+
+Releases are signed with a self-signed certificate, "iwaller Code Signing", shared by
+the author's apps ([ADR 0012](adr/0012-sign-releases-with-a-self-signed-certificate.md)).
+macOS keeps Accessibility and Screen Recording for an app signed by the same
+certificate with the same bundle ID, so updates don't ask for them again. The app
+pins the requirement in `UpdateTrust.signingRequirement`; the updater rejects a
+package that doesn't meet it, and so does `scripts/package-release.sh`.
+
+The certificate and its private key are in the login keychain. A backup
+(`iwaller-code-signing.p12` and its password) belongs in the password manager. On a
+new Mac, import the `.p12` into the login keychain, then trust it for code signing:
+
+```sh
+security import iwaller-code-signing.p12 -k ~/Library/Keychains/login.keychain-db -T /usr/bin/codesign
+security add-trusted-cert -r trustRoot -p codeSign -k ~/Library/Keychains/login.keychain-db iwaller-code-signing.cer
+```
+
+`security find-identity -v -p codesigning` should then list it. Never sign a release
+with another certificate or ad-hoc: every user would have to grant the permissions
+again, and the updater would refuse the package.
 
 ## Testing against the real setup
 

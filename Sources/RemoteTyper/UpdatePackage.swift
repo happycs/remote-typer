@@ -99,12 +99,13 @@ nonisolated enum UpdatePackage {
         }
     }
 
-    /// 不要求 Apple 证书：发布包是 ad-hoc 签名，来源已由上面的 Ed25519 签名确认。
+    /// 新版必须用同一张发布证书签名，否则装上后 macOS 不认授权。来源已由上面的 Ed25519 签名确认，
+    /// 这里不要求 Apple 证书。
     private static func checkCodeSignature(_ app: URL) throws {
         var code: SecStaticCode?
         var requirement: SecRequirement?
         guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code,
-            SecRequirementCreateWithString("identifier \"\(bundleID)\"" as CFString, [], &requirement)
+            SecRequirementCreateWithString(UpdateTrust.signingRequirement as CFString, [], &requirement)
                 == errSecSuccess
         else {
             throw UpdateError.untrusted

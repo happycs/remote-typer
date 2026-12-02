@@ -151,3 +151,15 @@ which Shift to send to Windows; without it, Shift is ignored. `KeySender` now ad
 left-side bits for Shift, Control and Option to every event it posts. Confirmed by hand
 in Citrix Viewer and UU Remote; there's no automated test, since it needs the real
 client.
+
+## 2026-12-02: Every update asked for the permissions again
+
+0.1.0 and 0.1.1 were ad-hoc signed, copying Curtain. macOS records an ad-hoc app's
+Accessibility and Screen Recording grants by its code hash, which changes with every
+build, so after each update the app was a stranger to macOS. The user caught it right
+after the first release. Releases are now signed with a self-signed certificate
+whose requirement is pinned in `UpdateTrust.signingRequirement`
+([ADR 0012](docs/adr/0012-sign-releases-with-a-self-signed-certificate.md)); the
+updater and `scripts/package-release.sh` both reject packages that don't meet it.
+When copying a release process from another project, check what its trade-offs cost
+this app's users.

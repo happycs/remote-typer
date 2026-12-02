@@ -5,7 +5,7 @@ synthesizing keystrokes. It's meant for remote sessions where pasting is blocked
 you write or paste the text on your Mac, and RemoteTyper types it into UU Remote,
 or another remote desktop app you choose, one key at a time.
 
-It runs on macOS 15 and later. It's early (0.1.1) and has been tried against one
+It runs on macOS 15 and later. It's early (0.1.2) and has been tried against one
 setup: Mac → UU Remote → a Windows PC ("home") → Chrome → a JumpServer web
 terminal → Linux servers. Typing has also been checked in Citrix Viewer. See
 [docs/design.md](docs/design.md) for why it works the way it does and what's still
@@ -22,8 +22,9 @@ The app isn't notarized by Apple, so the first launch is blocked. Open
 RemoteTyper.
 
 To update, choose **RemoteTyper → Check for Updates…**. RemoteTyper downloads the
-new version, checks its signature, replaces itself and restarts. macOS then asks for
-the permissions again, because each release has a new signature.
+new version, checks its signature, replaces itself and restarts. The permissions
+carry over. Coming from 0.1.0 or 0.1.1, macOS asks for them one last time: those
+versions were signed differently.
 
 ## Using it
 

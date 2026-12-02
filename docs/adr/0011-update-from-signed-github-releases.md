@@ -1,6 +1,6 @@
 # 0011. Update from signed GitHub releases
 
-- Status: Accepted
+- Status: Accepted; release signing superseded by 0012
 - Date: 2026-12-02
 
 ## Context and Problem Statement

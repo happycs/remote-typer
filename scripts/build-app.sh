@@ -2,6 +2,7 @@
 # 构建 RemoteTyper.app 并签名。
 # 用法：scripts/build-app.sh [debug|release]
 # 签名身份默认取钥匙串中的「Apple Development」证书，可用 CODESIGN_IDENTITY 覆盖（- 为 ad-hoc）。
+# 发布用 scripts/package-release.sh，它用发布证书签名。
 # 使用稳定的签名证书，重新构建后辅助功能、屏幕录制授权不会失效。
 # 输出目录默认 build，可用 APP_DIR 覆盖（发布时用 build/release，不替换日常用的 App）。
 set -euo pipefail
