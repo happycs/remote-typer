@@ -139,3 +139,15 @@ dark terminal behind through its rows, and its buttons turned dark gray (vibrant
 appearance). The form now has `.scrollContentBackground(.hidden)` with the window
 background color, and the popover is shown with the plain aqua or dark aqua
 appearance. The snapshot can't show this; check the popover in the running app.
+
+## 2026-12-02: Citrix Viewer dropped Shift from every shifted character
+
+Typed into Citrix Viewer (a cloud desktop client), `grep -A 40 -E 'a|b'` arrived as
+`grep -a 40 -e 'a\b'`: capitals came out lowercase and `|` became `\`, while unshifted
+characters were right. UU Remote had always typed them correctly. The synthesized
+events set only the generic `maskShift` flag. A real left Shift also sets the
+device-dependent bit (`NX_DEVICELSHIFTKEYMASK`, `0x02`), and Citrix uses it to decide
+which Shift to send to Windows; without it, Shift is ignored. `KeySender` now adds the
+left-side bits for Shift, Control and Option to every event it posts. Confirmed by hand
+in Citrix Viewer and UU Remote; there's no automated test, since it needs the real
+client.

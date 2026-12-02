@@ -80,7 +80,17 @@ nonisolated enum KeySender {
         }
         // 单独按修饰键时，接收方看的是修饰键状态变化事件
         if modifierKeys.contains(code) { event.type = .flagsChanged }
-        event.flags = flags
+        event.flags = withDeviceBits(flags)
         event.post(tap: .cghidEventTap)
+    }
+
+    /// 补上区分左右键的设备位（IOKit 的 NX_DEVICEL*KEYMASK），与真实键盘按左侧修饰键时一致。
+    /// Citrix 等客户端靠这些位决定发左键还是右键给远程，只有通用位时当作没按，大写和 | 等上档符号会丢 Shift。
+    private static func withDeviceBits(_ flags: CGEventFlags) -> CGEventFlags {
+        var result = flags
+        if flags.contains(.maskControl) { result.insert(CGEventFlags(rawValue: 0x01)) }
+        if flags.contains(.maskShift) { result.insert(CGEventFlags(rawValue: 0x02)) }
+        if flags.contains(.maskAlternate) { result.insert(CGEventFlags(rawValue: 0x20)) }
+        return result
     }
 }

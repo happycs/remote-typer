@@ -5,10 +5,11 @@ synthesizing keystrokes. It's meant for remote sessions where pasting is blocked
 you write or paste the text on your Mac, and RemoteTyper types it into UU Remote,
 or another remote desktop app you choose, one key at a time.
 
-It runs on macOS 15 and later. It's early (0.1.0) and has been tried against one
+It runs on macOS 15 and later. It's early (0.1.1) and has been tried against one
 setup: Mac → UU Remote → a Windows PC ("home") → Chrome → a JumpServer web
-terminal → Linux servers. See [docs/design.md](docs/design.md) for why it works
-the way it does and what's still untested.
+terminal → Linux servers. Typing has also been checked in Citrix Viewer. See
+[docs/design.md](docs/design.md) for why it works the way it does and what's still
+untested.
 
 ## Installing
 
