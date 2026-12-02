@@ -1,0 +1,138 @@
+/* RemoteTyper UI strings. Keys are the English text; code reads them with String(localized:). */
+
+"About RemoteTyper" = "关于 RemoteTyper";
+"Permissions…" = "权限…";
+"Quit RemoteTyper" = "退出 RemoteTyper";
+"Edit" = "编辑";
+"Undo" = "撤销";
+"Redo" = "重做";
+"Cut" = "剪切";
+"Copy" = "拷贝";
+"Paste" = "粘贴";
+"Select All" = "全选";
+"Auto" = "自动";
+"EN" = "英";
+"The app that receives the keystrokes" = "接收按键的 App";
+"Settings" = "设置";
+"Type or paste the text to send" = "输入或粘贴要发送的文字";
+"Auto: take a screenshot and detect 中/EN (calibrate in Settings first)\nEN: the remote is already in English; just type\n中: press the switch key once, then type, then switch this back to EN" = "自动：截图识别远程的中/英，需先在设置里校准\n英：远程已是英文，直接发送\n中：先按一次切换键再发送，然后改为“英”";
+"Send" = "发送";
+"⌘↩ to send, Esc to stop" = "⌘↩ 发送，Esc 停止";
+"⌘↩ to send, Esc to stop. If the remote isn't showing EN, choose 中 first." = "⌘↩ 发送，Esc 停止。远程右下角不是“英”时，先点“中”。";
+"Choose the Target App" = "选择目标 App";
+"Choose the target app at the top left first." = "先在左上角选择目标 App。";
+"Screen Recording permission is needed." = "需要“屏幕录制”权限。";
+"Can't find the target window. Make sure it isn't minimized." = "找不到目标窗口，确认它没有最小化。";
+"Auto: detects 中/EN before typing. If it can't tell, it stops and asks you to choose." = "自动：发送前识别中/英，识别不了会停下，请改为手动选择。";
+"Auto-detect isn't calibrated yet. Calibrate in Settings, or choose EN or 中 by hand." = "还没校准，无法自动识别。请在设置里校准，或手动选“英”“中”。";
+"The remote is in English. Text is typed as is." = "远程是英文，直接发送。";
+"The remote is in Chinese. The switch key is pressed once before typing." = "远程是中文，发送前先按一次切换键。";
+"Accessibility permission is needed to type." = "发送按键需要“辅助功能”权限。";
+"Typing… Press Esc to stop." = "输入中… 按 Esc 停止。";
+"Typed %lld characters. Check the result." = "已输入 %lld 个字符，请核对。";
+"Typed %lld characters. Check them, then press Return yourself." = "已输入 %lld 个字符，请核对后自己按回车。";
+"Stopped after %lld of %lld characters." = "已停止，输入了 %lld/%lld 个字符。";
+"The target app lost focus. Stopped after %lld of %lld characters." = "目标 App 不在前台了，已停止，输入了 %lld/%lld 个字符。";
+"Stop" = "停止";
+"There's nothing to send." = "没有要发送的文字。";
+"The text has line breaks. To run it line by line, turn on “Press Return at line breaks” in Settings." = "文字里有换行。确认要逐行执行，请在设置里打开“换行时按回车”。";
+"Not sent. These characters can't be typed with the current settings: %@" = "未发送。当前设置下无法输入这些字符：%@";
+"Typing %lld of %lld… Press Esc to stop." = "输入中 %lld/%lld… 按 Esc 停止。";
+"Device Control and Data Access" = "设备控制和数据访问";
+"Accessibility" = "辅助功能";
+"Type text into the remote window" = "向远程窗口输入文字";
+"Screen Recording (Optional)" = "屏幕录制（可选）";
+"Detect whether the remote input method is 中 or EN" = "识别远程输入法是中文还是英文";
+"Reopen RemoteTyper" = "重新打开 RemoteTyper";
+"Enable RemoteTyper" = "启用 RemoteTyper";
+"RemoteTyper uses these permissions only for the app you choose to type into." = "RemoteTyper 只对你选择的目标 App 使用这些权限。";
+"Turned on but still not working? Select RemoteTyper in the list, remove it with “−”, then drag it in again." = "开关已打开但仍不生效？在列表中选中 RemoteTyper，点“−”移除后重新拖入。";
+"Done" = "完成";
+"Allow" = "允许";
+"Allowed" = "已允许";
+"Drag RemoteTyper into the list above, or turn it on if it's already there." = "把 RemoteTyper 拖进上方列表，已在列表中就打开开关";
+"Drag a box around the 中/英 indicator in the lower-right corner. Press Esc to cancel." = "拖动框选右下角的“中/英”图标，按 Esc 取消";
+"Press Return at line breaks (runs each line)" = "换行时按回车（会逐行执行）";
+"Switch the Mac to an English keyboard while typing" = "发送时把 Mac 输入法切到英文";
+"Letters and symbols" = "英文和符号";
+"Code page" = "代码页";
+"Speed" = "速度";
+"Remote 中/EN" = "远程中英文";
+"Switch key" = "切换键";
+"Wait after switching" = "切换后等待";
+"Indicator" = "图标位置";
+"Select Indicator" = "框选图标";
+"Detect Once" = "识别一次";
+"References" = "参考图";
+"Record EN" = "记英文";
+"Record 中" = "记中文";
+"Opacity" = "透明度";
+"A  Key codes" = "A  键码";
+"C  Option + keypad" = "C  Option+小键盘";
+"936 Simplified" = "936 简体";
+"950 Traditional" = "950 繁体";
+"%lld chars/s" = "%lld 字/秒";
+"%lld ms" = "%lld 毫秒";
+"After calibrating, choose Auto and RemoteTyper detects and switches 中/EN for you." = "校准后选“自动”，发送前会自动识别并切换中英文。";
+"Selected. Switch the remote to EN, then click Record EN." = "已框选。把远程切到英文，点“记英文”。";
+"Click Select Indicator first." = "先点“框选图标”。";
+"Calibrated, and Remote input is now Auto. Check that the two thumbnails show EN and 中." = "已校准，远程输入法已改为“自动”。请核对两张小图确实是“英”和“中”。";
+"Recorded EN. Switch the remote to 中, then click Record 中." = "已记英文。把远程切到中文，点“记中文”。";
+"Recorded 中. Switch the remote to EN, then click Record EN." = "已记中文。把远程切到英文，点“记英文”。";
+"Screenshot failed: %@" = "截图失败：%@";
+"Not calibrated yet. Select the indicator, then record EN and 中." = "还没校准：先框选图标，再记英文、记中文。";
+"Unknown" = "未知";
+"Detected: %@ (difference from EN %@, from 中 %@)" = "识别结果：%@（与英文图差 %@，与中文图差 %@）";
+"Couldn't bring the target app to the front. Nothing was typed." = "无法把目标 App 切到前台，未输入任何字符。";
+"Can't tell whether the remote input method is 中 or EN. Check the lower-right corner and choose by hand." = "识别不了远程是中文还是英文。请看一眼右下角，手动选择。";
+"Pressed the switch key, but the remote still isn't EN. Check the lower-right corner and choose by hand." = "已按切换键，但远程仍不是英文。请看一眼右下角，手动选择。";
+
+/* 中文转义 */
+"Will type: %@" = "将输入：%@";
+"Chinese is rewritten as bash escapes ($'…'), and the server's shell turns them back into Chinese. This only works at a bash 4.2+ or zsh prompt, not in vi or other programs." = "中文改写成 bash 转义（$'…'），由服务器上的 shell 还原成中文。只适用于 bash 4.2 以上或 zsh 的命令行，vi 等程序中不可用。";
+
+/* PowerShell 方式 */
+"Type this into a PowerShell window on the remote and press Return. It shows the text and copies it to the Windows clipboard, so you can paste it into any Windows program." = "在远程的 PowerShell 窗口中输入这行命令并按回车：会显示还原后的文字，并放进 Windows 剪贴板，可以粘贴到任何 Windows 程序。";
+
+/* 主窗口的中文方式 */
+"Bash: type into a Linux command line. Chinese is typed as bash escapes that the shell turns back into Chinese.\nPowerShell: type into a PowerShell window, not into Notepad or other programs. Press Return there, then paste the text where you need it." = "Bash：输入到 Linux 命令行。中文改写成 bash 转义，由 shell 还原。\nPowerShell：输入到 PowerShell 窗口，不能直接输入到记事本等程序。在 PowerShell 中回车后，再把文字粘贴到需要的地方。";
+
+/* 主窗口顶栏的标签 */
+"Remote input" = "远程输入法";
+"Chinese to" = "中文发到";
+
+/* 文字有换行时的确认 */
+"Press Return at each line break?" = "在换行处按回车吗？";
+"In an editor, Return only starts a new line. In a terminal, each line runs as soon as Return is pressed." = "在编辑器中，回车只是换行；在终端中，每按一次回车就会执行一行。";
+"Send with Return" = "按回车发送";
+"Cancel" = "取消";
+
+/* 检查更新 */
+"Check for Updates…" = "检查更新…";
+"Updating RemoteTyper. Send after the update finishes." = "正在更新 RemoteTyper，更新完成后再发送。";
+"RemoteTyper Update" = "RemoteTyper 更新";
+"Checking for Updates…" = "正在检查更新…";
+"Cancelling…" = "正在取消…";
+"RemoteTyper Is Up to Date" = "RemoteTyper 已是最新版本";
+"You have version %@." = "当前版本是 %@。";
+"OK" = "好";
+"You have version %@. RemoteTyper will restart after installation." = "当前版本是 %@。安装后 RemoteTyper 会重新打开。";
+"RemoteTyper %@ Is Available" = "RemoteTyper %@ 可以更新了";
+"Download and Install" = "下载并安装";
+"Later" = "以后再说";
+"Open Release Page" = "打开发布页面";
+"Downloading RemoteTyper %@…" = "正在下载 RemoteTyper %@…";
+"Verifying Update…" = "正在校验更新…";
+"Restarting…" = "正在重新打开…";
+"Couldn't Update RemoteTyper" = "无法更新 RemoteTyper";
+"The release information is invalid. Try again later." = "发布信息无效，请稍后再试。";
+"No release is available yet. Check the release page or try again later." = "还没有可用的发布版本，请查看发布页面或稍后再试。";
+"Couldn't download the update. Check your network connection and try again." = "无法下载更新，请检查网络后再试。";
+"The update package is incomplete or doesn't match the release. The current app wasn't replaced." = "更新包不完整或与发布信息不符，没有替换当前 App。";
+"The update signature is missing or invalid. The current app wasn't replaced." = "更新包的签名缺失或无效，没有替换当前 App。";
+"The update package failed its integrity checks. The current app wasn't replaced." = "更新包没有通过完整性检查，没有替换当前 App。";
+"The update doesn't support this Mac or macOS version." = "这个更新不支持这台 Mac 或当前的 macOS 版本。";
+"RemoteTyper can't be replaced where it is. Move it to the Applications folder and try again, or install the update by hand." = "RemoteTyper 所在位置无法替换。请把它移到「应用程序」文件夹后再试，或手动安装更新。";
+"Stop typing before updating." = "请先停止发送再更新。";
+"Couldn't prepare to restart. The current app was kept. Try again later." = "无法准备重新打开，已保留当前 App，请稍后再试。";
+"The update was installed, but RemoteTyper couldn't restart. Quit and open it again. The previous version is kept in a temporary folder." = "更新已安装，但 RemoteTyper 无法自动重新打开，请退出后再打开。旧版本保留在临时文件夹中。";

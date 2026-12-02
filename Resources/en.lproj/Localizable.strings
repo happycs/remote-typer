@@ -1,0 +1,138 @@
+/* RemoteTyper UI strings. Keys are the English text; code reads them with String(localized:). */
+
+"About RemoteTyper" = "About RemoteTyper";
+"Permissions…" = "Permissions…";
+"Quit RemoteTyper" = "Quit RemoteTyper";
+"Edit" = "Edit";
+"Undo" = "Undo";
+"Redo" = "Redo";
+"Cut" = "Cut";
+"Copy" = "Copy";
+"Paste" = "Paste";
+"Select All" = "Select All";
+"Auto" = "Auto";
+"EN" = "EN";
+"The app that receives the keystrokes" = "The app that receives the keystrokes";
+"Settings" = "Settings";
+"Type or paste the text to send" = "Type or paste the text to send";
+"Auto: take a screenshot and detect 中/EN (calibrate in Settings first)\nEN: the remote is already in English; just type\n中: press the switch key once, then type, then switch this back to EN" = "Auto: take a screenshot and detect 中/EN (calibrate in Settings first)\nEN: the remote is already in English; just type\n中: press the switch key once, then type, then switch this back to EN";
+"Send" = "Send";
+"⌘↩ to send, Esc to stop" = "⌘↩ to send, Esc to stop";
+"⌘↩ to send, Esc to stop. If the remote isn't showing EN, choose 中 first." = "⌘↩ to send, Esc to stop. If the remote isn't showing EN, choose 中 first.";
+"Choose the Target App" = "Choose the Target App";
+"Choose the target app at the top left first." = "Choose the target app at the top left first.";
+"Screen Recording permission is needed." = "Screen Recording permission is needed.";
+"Can't find the target window. Make sure it isn't minimized." = "Can't find the target window. Make sure it isn't minimized.";
+"Auto: detects 中/EN before typing. If it can't tell, it stops and asks you to choose." = "Auto: detects 中/EN before typing. If it can't tell, it stops and asks you to choose.";
+"Auto-detect isn't calibrated yet. Calibrate in Settings, or choose EN or 中 by hand." = "Auto-detect isn't calibrated yet. Calibrate in Settings, or choose EN or 中 by hand.";
+"The remote is in English. Text is typed as is." = "The remote is in English. Text is typed as is.";
+"The remote is in Chinese. The switch key is pressed once before typing." = "The remote is in Chinese. The switch key is pressed once before typing.";
+"Accessibility permission is needed to type." = "Accessibility permission is needed to type.";
+"Typing… Press Esc to stop." = "Typing… Press Esc to stop.";
+"Typed %lld characters. Check the result." = "Typed %lld characters. Check the result.";
+"Typed %lld characters. Check them, then press Return yourself." = "Typed %lld characters. Check them, then press Return yourself.";
+"Stopped after %lld of %lld characters." = "Stopped after %lld of %lld characters.";
+"The target app lost focus. Stopped after %lld of %lld characters." = "The target app lost focus. Stopped after %lld of %lld characters.";
+"Stop" = "Stop";
+"There's nothing to send." = "There's nothing to send.";
+"The text has line breaks. To run it line by line, turn on “Press Return at line breaks” in Settings." = "The text has line breaks. To run it line by line, turn on “Press Return at line breaks” in Settings.";
+"Not sent. These characters can't be typed with the current settings: %@" = "Not sent. These characters can't be typed with the current settings: %@";
+"Typing %lld of %lld… Press Esc to stop." = "Typing %lld of %lld… Press Esc to stop.";
+"Device Control and Data Access" = "Device Control and Data Access";
+"Accessibility" = "Accessibility";
+"Type text into the remote window" = "Type text into the remote window";
+"Screen Recording (Optional)" = "Screen Recording (Optional)";
+"Detect whether the remote input method is 中 or EN" = "Detect whether the remote input method is 中 or EN";
+"Reopen RemoteTyper" = "Reopen RemoteTyper";
+"Enable RemoteTyper" = "Enable RemoteTyper";
+"RemoteTyper uses these permissions only for the app you choose to type into." = "RemoteTyper uses these permissions only for the app you choose to type into.";
+"Turned on but still not working? Select RemoteTyper in the list, remove it with “−”, then drag it in again." = "Turned on but still not working? Select RemoteTyper in the list, remove it with “−”, then drag it in again.";
+"Done" = "Done";
+"Allow" = "Allow";
+"Allowed" = "Allowed";
+"Drag RemoteTyper into the list above, or turn it on if it's already there." = "Drag RemoteTyper into the list above, or turn it on if it's already there.";
+"Drag a box around the 中/英 indicator in the lower-right corner. Press Esc to cancel." = "Drag a box around the 中/英 indicator in the lower-right corner. Press Esc to cancel.";
+"Press Return at line breaks (runs each line)" = "Press Return at line breaks (runs each line)";
+"Switch the Mac to an English keyboard while typing" = "Switch the Mac to an English keyboard while typing";
+"Letters and symbols" = "Letters and symbols";
+"Code page" = "Code page";
+"Speed" = "Speed";
+"Remote 中/EN" = "Remote 中/EN";
+"Switch key" = "Switch key";
+"Wait after switching" = "Wait after switching";
+"Indicator" = "Indicator";
+"Select Indicator" = "Select Indicator";
+"Detect Once" = "Detect Once";
+"References" = "References";
+"Record EN" = "Record EN";
+"Record 中" = "Record 中";
+"Opacity" = "Opacity";
+"A  Key codes" = "A  Key codes";
+"C  Option + keypad" = "C  Option + keypad";
+"936 Simplified" = "936 Simplified";
+"950 Traditional" = "950 Traditional";
+"%lld chars/s" = "%lld chars/s";
+"%lld ms" = "%lld ms";
+"After calibrating, choose Auto and RemoteTyper detects and switches 中/EN for you." = "After calibrating, choose Auto and RemoteTyper detects and switches 中/EN for you.";
+"Selected. Switch the remote to EN, then click Record EN." = "Selected. Switch the remote to EN, then click Record EN.";
+"Click Select Indicator first." = "Click Select Indicator first.";
+"Calibrated, and Remote input is now Auto. Check that the two thumbnails show EN and 中." = "Calibrated, and Remote input is now Auto. Check that the two thumbnails show EN and 中.";
+"Recorded EN. Switch the remote to 中, then click Record 中." = "Recorded EN. Switch the remote to 中, then click Record 中.";
+"Recorded 中. Switch the remote to EN, then click Record EN." = "Recorded 中. Switch the remote to EN, then click Record EN.";
+"Screenshot failed: %@" = "Screenshot failed: %@";
+"Not calibrated yet. Select the indicator, then record EN and 中." = "Not calibrated yet. Select the indicator, then record EN and 中.";
+"Unknown" = "Unknown";
+"Detected: %@ (difference from EN %@, from 中 %@)" = "Detected: %@ (difference from EN %@, from 中 %@)";
+"Couldn't bring the target app to the front. Nothing was typed." = "Couldn't bring the target app to the front. Nothing was typed.";
+"Can't tell whether the remote input method is 中 or EN. Check the lower-right corner and choose by hand." = "Can't tell whether the remote input method is 中 or EN. Check the lower-right corner and choose by hand.";
+"Pressed the switch key, but the remote still isn't EN. Check the lower-right corner and choose by hand." = "Pressed the switch key, but the remote still isn't EN. Check the lower-right corner and choose by hand.";
+
+/* 中文转义 */
+"Will type: %@" = "Will type: %@";
+"Chinese is rewritten as bash escapes ($'…'), and the server's shell turns them back into Chinese. This only works at a bash 4.2+ or zsh prompt, not in vi or other programs." = "Chinese is rewritten as bash escapes ($'…'), and the server's shell turns them back into Chinese. This only works at a bash 4.2+ or zsh prompt, not in vi or other programs.";
+
+/* PowerShell 方式 */
+"Type this into a PowerShell window on the remote and press Return. It shows the text and copies it to the Windows clipboard, so you can paste it into any Windows program." = "Type this into a PowerShell window on the remote and press Return. It shows the text and copies it to the Windows clipboard, so you can paste it into any Windows program.";
+
+/* 主窗口的中文方式 */
+"Bash: type into a Linux command line. Chinese is typed as bash escapes that the shell turns back into Chinese.\nPowerShell: type into a PowerShell window, not into Notepad or other programs. Press Return there, then paste the text where you need it." = "Bash: type into a Linux command line. Chinese is typed as bash escapes that the shell turns back into Chinese.\nPowerShell: type into a PowerShell window, not into Notepad or other programs. Press Return there, then paste the text where you need it.";
+
+/* 主窗口顶栏的标签 */
+"Remote input" = "Remote input";
+"Chinese to" = "Chinese to";
+
+/* 文字有换行时的确认 */
+"Press Return at each line break?" = "Press Return at each line break?";
+"In an editor, Return only starts a new line. In a terminal, each line runs as soon as Return is pressed." = "In an editor, Return only starts a new line. In a terminal, each line runs as soon as Return is pressed.";
+"Send with Return" = "Send with Return";
+"Cancel" = "Cancel";
+
+/* 检查更新 */
+"Check for Updates…" = "Check for Updates…";
+"Updating RemoteTyper. Send after the update finishes." = "Updating RemoteTyper. Send after the update finishes.";
+"RemoteTyper Update" = "RemoteTyper Update";
+"Checking for Updates…" = "Checking for Updates…";
+"Cancelling…" = "Cancelling…";
+"RemoteTyper Is Up to Date" = "RemoteTyper Is Up to Date";
+"You have version %@." = "You have version %@.";
+"OK" = "OK";
+"You have version %@. RemoteTyper will restart after installation." = "You have version %@. RemoteTyper will restart after installation.";
+"RemoteTyper %@ Is Available" = "RemoteTyper %@ Is Available";
+"Download and Install" = "Download and Install";
+"Later" = "Later";
+"Open Release Page" = "Open Release Page";
+"Downloading RemoteTyper %@…" = "Downloading RemoteTyper %@…";
+"Verifying Update…" = "Verifying Update…";
+"Restarting…" = "Restarting…";
+"Couldn't Update RemoteTyper" = "Couldn't Update RemoteTyper";
+"The release information is invalid. Try again later." = "The release information is invalid. Try again later.";
+"No release is available yet. Check the release page or try again later." = "No release is available yet. Check the release page or try again later.";
+"Couldn't download the update. Check your network connection and try again." = "Couldn't download the update. Check your network connection and try again.";
+"The update package is incomplete or doesn't match the release. The current app wasn't replaced." = "The update package is incomplete or doesn't match the release. The current app wasn't replaced.";
+"The update signature is missing or invalid. The current app wasn't replaced." = "The update signature is missing or invalid. The current app wasn't replaced.";
+"The update package failed its integrity checks. The current app wasn't replaced." = "The update package failed its integrity checks. The current app wasn't replaced.";
+"The update doesn't support this Mac or macOS version." = "The update doesn't support this Mac or macOS version.";
+"RemoteTyper can't be replaced where it is. Move it to the Applications folder and try again, or install the update by hand." = "RemoteTyper can't be replaced where it is. Move it to the Applications folder and try again, or install the update by hand.";
+"Stop typing before updating." = "Stop typing before updating.";
+"Couldn't prepare to restart. The current app was kept. Try again later." = "Couldn't prepare to restart. The current app was kept. Try again later.";
+"The update was installed, but RemoteTyper couldn't restart. Quit and open it again. The previous version is kept in a temporary folder." = "The update was installed, but RemoteTyper couldn't restart. Quit and open it again. The previous version is kept in a temporary folder.";

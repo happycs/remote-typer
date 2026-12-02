@@ -1,0 +1,130 @@
+# Development
+
+How to build, check and change RemoteTyper. For what the app does and why, see
+[design.md](design.md).
+
+## Build, test and run
+
+- `scripts/check.sh` runs every check below; run it before each commit.
+- `swift build` is a quick compile check; `swift test` runs the `RemoteTyperCore` tests.
+- `scripts/build-app.sh` builds, assembles and signs `build/RemoteTyper.app`. Always use
+  it to produce the app: it signs with the "Apple Development" certificate, so macOS
+  keeps the Accessibility and Screen Recording permissions across rebuilds. Ad-hoc
+  signing makes the user grant them again every time.
+- `Tools/make-icon/make-icon.sh` regenerates `Resources/AppIcon.icns` from
+  `Tools/make-icon/make-icon.swift`.
+
+### Checks
+
+`scripts/check.sh` stops at the first failure. `scripts/check.sh --fix` formats the
+code first. The tools are chosen in
+[ADR 0007](adr/0007-official-swift-tooling-for-code-quality.md).
+
+| Step | Command |
+| --- | --- |
+| Format and lint, rules in `.swift-format` | `swift format lint --strict --recursive Package.swift Sources Tests Tools` |
+| Compile with warnings as errors | `swift build -Xswiftc -warnings-as-errors` |
+| Unit tests | `swift test` |
+| Resource files | `plutil -lint Resources/Info.plist Resources/*.lproj/Localizable.strings` |
+| UI strings in every language | `swift Tools/check-strings/check-strings.swift` |
+
+### Checking the layout
+
+A terminal without Screen Recording permission can't use `screencapture`. Instead, run
+the binary with a snapshot path:
+
+```sh
+REMOTETYPER_SNAPSHOT=/tmp/shot.png build/RemoteTyper.app/Contents/MacOS/RemoteTyper
+```
+
+It writes `shot.png` (main window), `shot-settings.png` and `shot-permissions.png`,
+then quits.
+
+## Structure
+
+- `Sources/RemoteTyperCore` holds pure logic with no AppKit: the key map, Alt codes,
+  `TypingPlan` and indicator classification. Put anything testable here and add tests
+  in `Tests/RemoteTyperCoreTests`.
+- `Sources/RemoteTyper` is the app. The target defaults to `MainActor` isolation.
+  `Typer`, `KeySender`, `ScreenCapture` and `WindowList` are `nonisolated` and run off
+  the main thread; they reach the UI only through `TyperDelegate`.
+- The settings popover (`SettingsViewController.swift`) is a SwiftUI `Form` with the
+  `.grouped` style, hosted in AppKit, so it looks like System Settings. Everything
+  else is AppKit.
+- `Updater.swift` and `UpdatePackage.swift` check for, verify and install updates,
+  ported from Curtain; the testable parts are in `RemoteTyperCore/Update.swift`.
+- `PermissionGuide.swift` (the permission window and the System Settings drag bar) is
+  ported from Barlet. Keep it close to Barlet's version.
+
+## Conventions
+
+- Record significant decisions (technology choices, approaches that were tried and
+  dropped) as a new ADR in [adr/](adr/README.md).
+- Swift 6.2, formatted by `swift format` with the rules in `.swift-format` (copied from
+  Barlet): 4-space indentation, 120-column lines, no force unwraps or force `try`.
+- Follow the macOS [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/).
+  Use system controls instead of drawing your own, and test vibrancy in a running app:
+  a behind-window material turned the main window's controls dark (see LESSONS.md).
+  Check layout with the snapshot and colors in the running app.
+- Code comments are in Chinese. README, docs and AGENTS.md are in English.
+- Every UI string goes through `String(localized:)` with the English text as the key,
+  and is added to both `Resources/en.lproj` and `Resources/zh-Hans.lproj`. An
+  interpolated `Int` becomes `%lld` in the key; anything else becomes `%@`.
+- Commit messages are in Chinese, in Barlet's style: a subject line describing the
+  user-visible change, then a body explaining why.
+
+## Constraints
+
+These were learned by testing against the real setup. Don't undo them without
+re-testing. The reasoning is in the decision records under [adr/](adr/README.md).
+
+- **No Unicode typing.** UU Remote forwards key codes only; a Unicode key event arrives
+  as the letter "a" ([ADR 0002](adr/0002-no-unicode-key-events.md)). Alt codes give
+  `?` for Chinese ([ADR 0003](adr/0003-type-chinese-with-alt-codes.md)), so Chinese is
+  rewritten as bash escapes and typed as ASCII
+  ([ADR 0008](adr/0008-type-chinese-as-bash-escapes.md)).
+- **No Return by default.** The target is often a root shell. Text with line breaks is
+  sent only after the user confirms Return for that send, or turns on "Press Return at
+  line breaks".
+- **One switch key press.** Press the remote's 中/EN switch key at most once per send;
+  a second press switches back ([ADR 0004](adr/0004-detect-remote-input-method-from-screenshots.md)).
+- **No system permission prompts.** Don't call `AXIsProcessTrustedWithOptions` with
+  the prompt option or `CGRequestScreenCaptureAccess`. Show `PermissionGuide` instead
+  ([ADR 0005](adr/0005-permission-guide-instead-of-system-prompts.md)).
+- **Nothing on disk.** Don't log or persist the typed text or the calibration
+  screenshots; the text often contains passwords. The updater writes only the
+  downloaded app, in a temporary folder next to the installed one.
+- **Don't write literal `\u` escapes in source or docs by hand.** Editing tools have
+  turned them into the characters they encode. Build them in code (see
+  `ShellEscapeTests`), and check with grep after editing.
+- **Case-insensitive file system.** `tools/` and `Tools/` are the same directory. Check
+  before deleting or renaming directories that differ only in case.
+
+## Releasing
+
+Releases are published at
+[iwaller/remote-typer](https://github.com/iwaller/remote-typer/releases) and picked
+up by **Check for Updates…** ([ADR 0011](adr/0011-update-from-signed-github-releases.md)).
+
+1. Raise `CFBundleShortVersionString` in `Resources/Info.plist`, for example to
+   `0.2.0`, and commit.
+2. Run `scripts/package-release.sh artifacts/release-keys/remote-typer-update.private-key`.
+   It refuses to run with uncommitted changes. It builds an ad-hoc signed arm64 app in
+   `build/release` (leaving `build/RemoteTyper.app` alone), and writes
+   `RemoteTyper-arm64.dmg`, `RemoteTyper.zip` and `RemoteTyper.zip.sig`.
+3. Create a GitHub release tagged `v0.2.0` (not a draft or prerelease) and attach the
+   three files with exactly those names. Don't recompress or rename the zip after
+   signing.
+
+The private key is in `artifacts/release-keys/`, which Git ignores. Keep a copy in a
+password manager. Without it, installed copies can't update. Only the public key is
+committed, in `Sources/RemoteTyper/UpdateTrust.swift`; `scripts/build-app.sh` also
+writes it into `Info.plist` as `RemoteTyperUpdatePublicKey`, and the signing tool
+refuses a private key that doesn't match it. Don't change the public key.
+
+## Testing against the real setup
+
+Test in Notepad on home first, with Num Lock on, before trying the web terminal. With
+Num Lock off, keypad digits act as arrow and Home keys, which the web terminal may send
+to the server as control sequences. The test plan and results are in
+[design.md](design.md#4-test-plan).
