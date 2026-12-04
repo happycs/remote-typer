@@ -5,7 +5,7 @@ synthesizing keystrokes. It's meant for remote sessions where pasting is blocked
 you write or paste the text on your Mac, and RemoteTyper types it into UU Remote,
 or another remote desktop app you choose, one key at a time.
 
-It runs on macOS 15 and later. It's early (0.1.3) and has been tried against one
+It runs on macOS 15 and later. It's early (0.1.4) and has been tried against one
 setup: Mac → UU Remote → a Windows PC ("home") → Chrome → a JumpServer web
 terminal → Linux servers. Typing has also been checked in Citrix Viewer. See
 [docs/design.md](docs/design.md) for why it works the way it does and what's still
@@ -58,7 +58,9 @@ To calibrate, open Settings (the slider icon at the top right) and click
 the remote, so the remote ends up as it was, and finds the indicator from what
 changed, starting at the right end of the taskbar. If the indicator shows 中 and 英
 (or A, EN), it works out which is which by itself; otherwise click the image that
-shows English. If it can't find the indicator, drag a rough box around it. If the
+shows English. If it can't find the indicator, drag a rough box around it; to pick
+the area yourself, choose **Select the Indicator Area…** from the arrow next to
+**Recalibrate**. If the
 EN and 中 thumbnails come out the wrong way round, click **Swap**.
 
 **Remote input** then switches to **Auto**. If the indicator is ambiguous, Auto

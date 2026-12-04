@@ -159,3 +159,32 @@ enum SelfTest {
         CGImageDestinationFinalize(destination)
     }
 }
+
+/// 调试用：设置环境变量 REMOTETYPER_DEMO_UPDATE=1 时，演示一遍更新进度窗口（检查、下载、校验、重启的文字和进度），
+/// 不下载也不安装，演示完关闭窗口。点「取消」提前结束。
+enum UpdateDemo {
+    static func runIfRequested() {
+        guard ProcessInfo.processInfo.environment["REMOTETYPER_DEMO_UPDATE"] != nil else { return }
+        let window = UpdateProgressWindow()
+        var cancelled = false
+        window.onCancel = { cancelled = true }
+        Task {
+            defer { window.close() }
+            window.present()
+            try? await Task.sleep(for: .seconds(1.5))
+            let version = "0.1.4"
+            let total: Int64 = 1_316_042
+            window.beginDownload(String(localized: "Downloading RemoteTyper \(version)…"), expected: total)
+            for step in 0...100 where !cancelled {
+                window.updateDownload(received: total * Int64(step) / 100, expected: total)
+                try? await Task.sleep(for: .milliseconds(60))
+            }
+            guard !cancelled else { return }
+            window.setStatus(String(localized: "Verifying Update…"))
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !cancelled else { return }
+            window.setStatus(String(localized: "Restarting…"), cancellable: false)
+            try? await Task.sleep(for: .seconds(1.5))
+        }
+    }
+}

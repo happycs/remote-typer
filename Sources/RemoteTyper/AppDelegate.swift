@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !AXIsProcessTrusted() { requestAccessibility() }
         Snapshot.writeIfRequested(mainWindow)
         SelfTest.runIfRequested(mainWindow)
+        UpdateDemo.runIfRequested()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -99,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// 调试用：设置环境变量 REMOTETYPER_SNAPSHOT=文件.png 时，把主窗口和设置面板画成图片后退出，用来检查布局。
+/// 调试用：设置环境变量 REMOTETYPER_SNAPSHOT=文件.png 时，把主窗口、设置面板、更新进度和权限窗口画成图片后退出，用来检查布局。
 enum Snapshot {
     static func writeIfRequested(_ controller: MainWindowController) {
         guard let path = ProcessInfo.processInfo.environment["REMOTETYPER_SNAPSHOT"] else { return }
@@ -117,6 +118,16 @@ enum Snapshot {
             try? await Task.sleep(for: .milliseconds(300))
             view.layoutSubtreeIfNeeded()
             write(view, to: path.replacingOccurrences(of: ".png", with: "-settings.png"))
+            let update = UpdateProgressWindow()
+            let version = "0.1.3"
+            update.beginDownload(String(localized: "Downloading RemoteTyper \(version)…"), expected: 100)
+            update.updateDownload(received: 54, expected: 100)
+            update.orderFront(nil)
+            try? await Task.sleep(for: .milliseconds(300))
+            if let frameView = update.contentView?.superview {
+                write(frameView, to: path.replacingOccurrences(of: ".png", with: "-update.png"))
+            }
+            update.orderOut(nil)
             let guide = PermissionWindow()
             if let content = guide.contentView {
                 write(content, to: path.replacingOccurrences(of: ".png", with: "-permissions.png"))

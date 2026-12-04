@@ -54,8 +54,15 @@ the binary with a snapshot path:
 REMOTETYPER_SNAPSHOT=/tmp/shot.png build/RemoteTyper.app/Contents/MacOS/RemoteTyper
 ```
 
-It writes `shot.png` (main window), `shot-settings.png` and `shot-permissions.png`,
-then quits.
+It writes `shot.png` (main window), `shot-settings.png`, `shot-update.png` (update
+progress) and `shot-permissions.png`, then quits.
+
+To watch the update progress window run through checking, downloading, verifying
+and restarting without downloading anything:
+
+```sh
+open -n --env REMOTETYPER_DEMO_UPDATE=1 build/RemoteTyper.app
+```
 
 ### Checking calibration on the remote
 

@@ -24,6 +24,7 @@ final class SettingsViewController: NSViewController {
         model.onOpacityChange = { [weak host] in host?.setOpacity($0) }
         let actions = SettingsActions(
             calibrate: { [weak self] in self?.calibrate() },
+            calibrateManually: { [weak self] in self?.calibrate(manually: true) },
             choose: { [weak self] in self?.choose(currentIsEnglish: $0) },
             swap: { [weak self] in self?.swap() })
         let hosting = NSHostingView(rootView: SettingsView(model: model, actions: actions))
@@ -76,7 +77,8 @@ final class SettingsViewController: NSViewController {
         say(saved == nil ? SettingsModel.calibrationHint : SettingsModel.calibratedHint)
     }
 
-    private func calibrate() {
+    /// - Parameter manually: 先让使用者框出图标的大概位置，再在框里自动校准；否则在整个窗口里找。
+    private func calibrate(manually: Bool = false) {
         guard calibrationTask == nil else { return }
         guard AXIsProcessTrusted() else {
             say(String(localized: "Accessibility permission is needed to press the switch key."))
@@ -97,7 +99,21 @@ final class SettingsViewController: NSViewController {
                 calibrationTask = nil
                 model.isCalibrating = false
             }
-            await run(target, area: CGRect(origin: .zero, size: target.windowSize), usesWholeArea: false)
+            if manually {
+                say(String(localized: "Drag a box around the 中/英 indicator; a rough box is fine."))
+                guard let area = await pickArea(target) else {
+                    say(String(localized: "Calibration canceled."))
+                    return
+                }
+                say(
+                    String(
+                        localized:
+                            "Calibrating… The switch key is pressed twice, and the remote ends up as it was. Press Esc to cancel."
+                    ))
+                await run(target, area: area, usesWholeArea: true)
+            } else {
+                await run(target, area: CGRect(origin: .zero, size: target.windowSize), usesWholeArea: false)
+            }
         }
     }
 
@@ -272,6 +288,8 @@ final class SettingsModel {
 
 struct SettingsActions {
     let calibrate: () -> Void
+    /// 先框选图标的大概位置再校准，自动找错或找不到时用。
+    let calibrateManually: () -> Void
     /// 参数：现在的状态是否为英文。
     let choose: (_ currentIsEnglish: Bool) -> Void
     let swap: () -> Void
@@ -346,11 +364,18 @@ struct SettingsView: View {
                             Button(String(localized: "Swap"), action: actions.swap)
                                 .disabled(model.isCalibrating)
                         }
-                        Button(
-                            model.englishThumbnail == nil
-                                ? String(localized: "Calibrate") : String(localized: "Recalibrate"),
-                            action: actions.calibrate
-                        )
+                        // 点按钮自动校准；点箭头可改为先框选图标位置
+                        Menu {
+                            Button(String(localized: "Select the Indicator Area…"), action: actions.calibrateManually)
+                        } label: {
+                            Text(
+                                model.englishThumbnail == nil
+                                    ? String(localized: "Calibrate") : String(localized: "Recalibrate"))
+                        } primaryAction: {
+                            actions.calibrate()
+                        }
+                        .menuStyle(.button)
+                        .fixedSize()
                         .disabled(model.isCalibrating)
                     }
                 }

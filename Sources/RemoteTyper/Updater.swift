@@ -333,7 +333,7 @@ private final class Relaunch {
 }
 
 /// 检查、下载、校验时显示的进度窗口。
-private final class UpdateProgressWindow: NSWindow {
+final class UpdateProgressWindow: NSWindow {
     var onCancel: (() -> Void)?
     private let status = NSTextField(labelWithString: String(localized: "Checking for Updates…"))
     private let indicator = NSProgressIndicator()
@@ -354,14 +354,28 @@ private final class UpdateProgressWindow: NSWindow {
         indicator.style = .bar
         indicator.isIndeterminate = true
         indicator.startAnimation(nil)
-        indicator.widthAnchor.constraint(equalToConstant: 320).isActive = true
+        // 文字长时截断，不撑宽窗口
+        status.lineBreakMode = .byTruncatingTail
+        status.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let stack = NSStackView(views: [status, indicator, cancelButton])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
-        stack.edgeInsets = NSEdgeInsets(top: 20, left: 24, bottom: 20, right: 24)
-        contentView = stack
-        setContentSize(stack.fittingSize)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        // 窗口宽度固定，进度条和文字随两侧留白撑满，左右边距一致
+        let content = NSView()
+        content.addSubview(stack)
+        NSLayoutConstraint.activate([
+            content.widthAnchor.constraint(equalToConstant: 370),
+            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 24),
+            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -24),
+            indicator.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            status.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor),
+        ])
+        contentView = content
+        setContentSize(content.fittingSize)
         collectionBehavior.insert(.moveToActiveSpace)
         center()
     }

@@ -70,6 +70,7 @@
 "Auto-detect" = "自动识别";
 "Calibrate" = "校准";
 "Recalibrate" = "重新校准";
+"Select the Indicator Area…" = "框选图标位置…";
 "Swap" = "对调";
 "Which is EN?" = "哪张是英文？";
 "Accessibility permission is needed to press the switch key." = "需要“辅助功能”权限才能按切换键。";
@@ -77,6 +78,7 @@
 "Couldn't bring the target app to the front." = "没能把目标 App 切到前台。";
 "Found the indicator. Click the one that shows English." = "找到图标了。点一下显示英文的那张。";
 "Couldn't find the indicator. Drag a box around the 中/英 indicator; a rough box is fine." = "没找到图标。请框一下远程的中/英图标，框大一点也没关系。";
+"Drag a box around the 中/英 indicator; a rough box is fine." = "请框一下远程的中/英图标，框大一点也没关系。";
 "Calibration canceled." = "已取消校准。";
 "Calibrated and saved, and Remote input is now Auto. If the EN and 中 thumbnails are the wrong way round, click Swap." = "已校准并保存，远程输入法已改为“自动”。如果“英”“中”两张小图反了，点“对调”。";
 "Calibrated and saved, and Remote input is now Auto." = "已校准并保存，远程输入法已改为“自动”。";

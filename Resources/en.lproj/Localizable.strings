@@ -70,6 +70,7 @@
 "Auto-detect" = "Auto-detect";
 "Calibrate" = "Calibrate";
 "Recalibrate" = "Recalibrate";
+"Select the Indicator Area…" = "Select the Indicator Area…";
 "Swap" = "Swap";
 "Which is EN?" = "Which is EN?";
 "Accessibility permission is needed to press the switch key." = "Accessibility permission is needed to press the switch key.";
@@ -77,6 +78,7 @@
 "Couldn't bring the target app to the front." = "Couldn't bring the target app to the front.";
 "Found the indicator. Click the one that shows English." = "Found the indicator. Click the one that shows English.";
 "Couldn't find the indicator. Drag a box around the 中/英 indicator; a rough box is fine." = "Couldn't find the indicator. Drag a box around the 中/英 indicator; a rough box is fine.";
+"Drag a box around the 中/英 indicator; a rough box is fine." = "Drag a box around the 中/英 indicator; a rough box is fine.";
 "Calibration canceled." = "Calibration canceled.";
 "Calibrated and saved, and Remote input is now Auto. If the EN and 中 thumbnails are the wrong way round, click Swap." = "Calibrated and saved, and Remote input is now Auto. If the EN and 中 thumbnails are the wrong way round, click Swap.";
 "Calibrated and saved, and Remote input is now Auto." = "Calibrated and saved, and Remote input is now Auto.";
