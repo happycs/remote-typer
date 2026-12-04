@@ -17,23 +17,48 @@ nonisolated enum ScreenCapture {
         try await window(windowID).frame
     }
 
+    /// 窗口所在屏幕每个点的像素数（Retina 屏为 2）。
+    static func pixelScale(of windowID: CGWindowID) async throws -> Int {
+        try await pixelScale(SCContentFilter(desktopIndependentWindow: window(windowID)))
+    }
+
+    private static func pixelScale(_ filter: SCContentFilter) -> Int {
+        max(1, Int(filter.pointPixelScale.rounded()))
+    }
+
     /// 截取窗口中的区域，转成灰度图。
+    ///
+    /// 按屏幕的原始像素截，不缩放：参考图从整窗截图中裁出，识别时单独截这一块。缩放过的两种截法
+    /// 取样不同，同一个图标会差出一截，原始像素则完全一致。
     /// - Parameters:
     ///   - windowID: 目标窗口。
-    ///   - region: 相对窗口左上角的区域，单位为点。
-    /// - Returns: 区域的灰度图，像素尺寸按屏幕缩放比例计算。
+    ///   - region: 相对窗口左上角的区域，单位为点，应为整数。
+    /// - Returns: 区域的灰度图，宽高为区域的点数乘以 `pixelScale(of:)`。
     /// - Throws: 窗口已关闭时抛出 `Failure.windowNotFound`；没有屏幕录制权限或截图失败时抛出系统错误。
     static func capture(windowID: CGWindowID, region: CGRect) async throws -> GrayImage {
-        let window = try await window(windowID)
+        try await capture(window(windowID), region: region)
+    }
+
+    private static func capture(_ window: SCWindow, region: CGRect) async throws -> GrayImage {
         let filter = SCContentFilter(desktopIndependentWindow: window)
+        let scale = CGFloat(pixelScale(filter))
         let configuration = SCStreamConfiguration()
-        let scale = CGFloat(filter.pointPixelScale)
         configuration.sourceRect = region
-        configuration.width = max(1, Int(region.width * scale))
-        configuration.height = max(1, Int(region.height * scale))
+        configuration.width = max(1, Int((region.width * scale).rounded()))
+        configuration.height = max(1, Int((region.height * scale).rounded()))
         configuration.showsCursor = false
         let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
         return gray(image)
+    }
+
+    /// 截图标所在区域及四周一圈（`InputModeReference.searchMargin`），用来识别中/英。不超出窗口。
+    static func captureIndicator(windowID: CGWindowID, region: CGRect) async throws -> GrayImage {
+        let window = try await window(windowID)
+        let margin = CGFloat(InputModeReference.searchMargin)
+        let bounds = CGRect(origin: .zero, size: window.frame.size).integral
+        let area = region.insetBy(dx: -margin, dy: -margin).integral.intersection(bounds)
+        guard !area.isEmpty else { throw Failure.windowNotFound }
+        return try await capture(window, region: area)
     }
 
     private static func window(_ id: CGWindowID) async throws -> SCWindow {
@@ -56,20 +81,19 @@ nonisolated enum ScreenCapture {
     }
 }
 
+nonisolated extension GrayImage {
+    var cgImage: CGImage? {
+        guard let provider = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
+        return CGImage(
+            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: width,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+}
+
 extension GrayImage {
     /// 设置面板中显示的参考图缩略图。
     var image: NSImage? {
-        let data = Data(pixels) as CFData
-        guard
-            let provider = CGDataProvider(data: data),
-            let cgImage = CGImage(
-                width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: width,
-                space: CGColorSpaceCreateDeviceGray(),
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
-                provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-        else {
-            return nil
-        }
-        return NSImage(cgImage: cgImage, size: .zero)
+        cgImage.map { NSImage(cgImage: $0, size: .zero) }
     }
 }

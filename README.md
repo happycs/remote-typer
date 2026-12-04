@@ -5,7 +5,7 @@ synthesizing keystrokes. It's meant for remote sessions where pasting is blocked
 you write or paste the text on your Mac, and RemoteTyper types it into UU Remote,
 or another remote desktop app you choose, one key at a time.
 
-It runs on macOS 15 and later. It's early (0.1.2) and has been tried against one
+It runs on macOS 15 and later. It's early (0.1.3) and has been tried against one
 setup: Mac → UU Remote → a Windows PC ("home") → Chrome → a JumpServer web
 terminal → Linux servers. Typing has also been checked in Citrix Viewer. See
 [docs/design.md](docs/design.md) for why it works the way it does and what's still
@@ -50,21 +50,21 @@ if the text contains characters the current settings can't type, listing them.
 ## Detecting the remote input method
 
 RemoteTyper can't ask the remote machine which input method is active, but it can
-see the remote's taskbar in the UU Remote window. Once calibrated, it compares a
+see the remote's taskbar in the remote desktop window. Once calibrated, it compares a
 screenshot of the 中/英 indicator with two reference images before each send.
 
-To calibrate, open Settings (the slider icon at the top right) and under
-**Remote 中/EN**:
-
-1. Click **Select Indicator** and drag a box around the 中/英 indicator.
-2. Switch the remote to EN and click **Record EN**.
-3. Switch the remote to 中 and click **Record 中**.
-4. Check the two thumbnails, then click **Detect Once** to try it.
+To calibrate, open Settings (the slider icon at the top right) and click
+**Calibrate** under **Remote 中/EN**. RemoteTyper presses the switch key twice in
+the remote, so the remote ends up as it was, and finds the indicator from what
+changed, starting at the right end of the taskbar. If the indicator shows 中 and 英
+(or A, EN), it works out which is which by itself; otherwise click the image that
+shows English. If it can't find the indicator, drag a rough box around it. If the
+EN and 中 thumbnails come out the wrong way round, click **Swap**.
 
 **Remote input** then switches to **Auto**. If the indicator is ambiguous, Auto
-stops and asks you to choose EN or 中 by hand. Only the UU Remote window is
-captured, so RemoteTyper's own window can sit on top of it. The references live
-in memory only and are gone when you quit.
+stops and asks you to choose EN or 中 by hand. Only the remote desktop window is
+captured, so RemoteTyper's own window can sit on top of it. The calibration is
+saved per app and window size, so windowed and full screen are calibrated once each.
 
 ## Typing methods
 
@@ -152,7 +152,7 @@ LESSONS.md           problems already hit, with causes and fixes
 - Method C (Option + keypad) hasn't been confirmed end to end yet; see the test
   plan in [docs/design.md](docs/design.md).
 - Only the US keyboard layout is mapped for method A.
-- Calibration is per window size; resizing the UU Remote window means recalibrating.
+- Calibration is per window size; a new window size needs calibrating once.
 - No history or logs are kept, by design: the text often contains passwords.
 
 ## Credits

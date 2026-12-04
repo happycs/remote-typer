@@ -32,6 +32,13 @@ Chosen option: **2**, ported from Barlet's `PermissionGuide.swift`.
 
 ### Consequences
 
-- Good: dragging the app in registers its current signature, which fixes stale entries.
+- Good: dragging the app in registers its current signature.
+- Bad: when a stale entry from an older signature is already in the list, dragging the
+  app in does nothing. So when the user clicks **Allow** for a permission the app
+  doesn't have, the guide first removes the app's own entry with
+  `tccutil reset <service> dev.zjf.RemoteTyper` (no admin rights needed) and quits a
+  running System Settings, which otherwise keeps showing the old list. It does this
+  once per pane per run, so a Screen Recording grant that waits for a restart isn't
+  removed. Added after the 0.1.2 update, see [LESSONS.md](../../LESSONS.md).
 - Good: same behavior as Barlet, so one way of doing it across the user's apps.
 - Bad: about 800 lines of ported code. Fixes in Barlet have to be carried over by hand.

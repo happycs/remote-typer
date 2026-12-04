@@ -41,4 +41,27 @@ struct InputModeReferenceTests {
         let other = GrayImage(width: 5, height: 20, pixels: [UInt8](repeating: 40, count: 100))
         #expect(reference.classify(other).mode == .unknown)
     }
+
+    /// 深色背景上一块亮色方块，方块在 (x, y)。
+    func glyph(_ x: Int, _ y: Int, width: Int = 6, size: Int = 10) -> GrayImage {
+        var pixels = [UInt8](repeating: 30, count: size * size)
+        for row in y..<(y + 4) {
+            for column in x..<(x + width) where column < size && row < size { pixels[row * size + column] = 220 }
+        }
+        return GrayImage(width: size, height: size, pixels: pixels)
+    }
+
+    @Test("截图偏了几个像素时，在四周多截的一圈里找到对齐的位置")
+    func shifted() {
+        // 英文图标窄、中文图标宽；当前截图四周各多截 4 像素，图标偏了 (1, 2)
+        let reference = InputModeReference(english: glyph(2, 3, width: 3), chinese: glyph(2, 3, width: 6))
+        var pixels = [UInt8](repeating: 30, count: 18 * 18)
+        for row in (3 + 4 + 2)..<(3 + 4 + 2 + 4) {
+            for column in (2 + 4 + 1)..<(2 + 4 + 1 + 6) { pixels[row * 18 + column] = 220 }
+        }
+        let current = GrayImage(width: 18, height: 18, pixels: pixels)
+        let result = reference.classify(current)
+        #expect(result.mode == .chinese)
+        #expect(result.chineseDifference == 0)
+    }
 }

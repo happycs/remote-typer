@@ -11,7 +11,6 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     var isUpdating: () -> Bool = { false }
     var isTyping: Bool { typingTask != nil }
 
-    let calibration = Calibration()
     private let targetPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     private let textView = PlaceholderTextView()
     private let remoteMode = NSSegmentedControl(
@@ -53,6 +52,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         window.delegate = self
         buildContent()
         refreshTargets(selectingPreferred: true)
+        selectRemoteModeForCalibration()
         window.center()
         window.setFrameAutosaveName("MainWindow")
     }
@@ -249,6 +249,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
             // 用普通外观而不是弹出框默认的 vibrant 外观，按钮等控件不随背后的内容变色
             let name = window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) ?? .aqua
             popover.appearance = NSAppearance(named: name)
+            settings.refreshCalibration()
             popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .maxY)
         }
     }
@@ -335,14 +336,64 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         }
     }
 
+    /// 调试用：按标识选目标 App，见 `SelfTest`。
+    /// - Returns: 选中的进程号和弹出菜单的状态，写进自检日志。
+    func selectTarget(bundleID: String) -> String {
+        // 同一个 App 可能有多个进程（如 Citrix Viewer），选有窗口的那个
+        refreshTargets(selectingPreferred: false)
+        let listed = Set(targetPopUp.itemArray.map(\.tag))
+        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            .filter { listed.contains(Int($0.processIdentifier)) }
+        guard let app = apps.first(where: { WindowList.mainWindow(of: $0.processIdentifier) != nil }) ?? apps.first
+        else {
+            return "no app"
+        }
+        let selected = targetPopUp.selectItem(withTag: Int(app.processIdentifier))
+        targetChanged()
+        return
+            "pid \(app.processIdentifier) selected \(selected) items \(targetPopUp.itemArray.map(\.tag)) target \(targetPID)"
+    }
+
     @objc private func targetChanged() {
         let pid = pid_t(targetPopUp.selectedTag())
         guard pid != targetPID else { return }
         targetPID = pid
-        // 换了 App，图标位置和参考图都不再适用
-        calibration.reset()
-        settings.calibrationDidReset()
-        if remoteMode.selectedSegment == RemoteInputMode.auto.rawValue {
+        // 换了 App：用它保存的校准结果，没有就改为手动
+        settings.refreshCalibration()
+        selectRemoteModeForCalibration()
+    }
+
+    /// 校准结果按目标 App 和窗口大小保存。
+    struct CalibrationTarget {
+        let app: String
+        let windowID: CGWindowID
+        let windowSize: CGSize
+        /// 窗口所在屏幕每个点的像素数。
+        let scale: Int
+    }
+
+    func calibrationTarget() -> CalibrationTarget? {
+        guard let app = NSRunningApplication(processIdentifier: targetPID),
+            let name = app.bundleIdentifier ?? app.localizedName, let window = WindowList.mainWindow(of: targetPID)
+        else {
+            return nil
+        }
+        return CalibrationTarget(
+            app: name, windowID: window.id, windowSize: window.frame.size,
+            scale: WindowList.pixelScale(of: window.frame))
+    }
+
+    /// 当前目标在当前窗口大小下保存的校准结果。
+    func savedCalibration() -> Calibration? {
+        guard let target = calibrationTarget() else { return nil }
+        return CalibrationStore.load(app: target.app, windowSize: target.windowSize, scale: target.scale)
+    }
+
+    /// 有校准结果时默认自动识别，没有时不能用自动。
+    private func selectRemoteModeForCalibration() {
+        if savedCalibration() != nil {
+            remoteMode.selectedSegment = RemoteInputMode.auto.rawValue
+        } else if remoteMode.selectedSegment == RemoteInputMode.auto.rawValue {
             remoteMode.selectedSegment = RemoteInputMode.english.rawValue
         }
     }
@@ -379,12 +430,13 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         switch RemoteInputMode(rawValue: remoteMode.selectedSegment) ?? .english {
         case .auto:
             say(
-                calibration.isComplete
+                savedCalibration() != nil
                     ? String(
                         localized:
                             "Auto: detects 中/EN before typing. If it can't tell, it stops and asks you to choose.")
                     : String(
-                        localized: "Auto-detect isn't calibrated yet. Calibrate in Settings, or choose EN or 中 by hand."
+                        localized:
+                            "Auto-detect isn't calibrated for this window size. Calibrate in Settings, or choose EN or 中 by hand."
                     ))
         case .english:
             say(String(localized: "The remote is in English. Text is typed as is."))
@@ -441,13 +493,13 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         windowMovedWhileTyping = false
         popover.close()
         let mode = RemoteInputMode(rawValue: remoteMode.selectedSegment) ?? .english
+        let calibration = mode == .auto ? savedCalibration() : nil
         let remote = Typer.RemoteSetup(
             mode: mode,
             toggleKey: Preferences.toggleKey,
             settle: .milliseconds(Preferences.settleMilliseconds),
-            reference: calibration.reference,
-            windowID: mode == .auto ? WindowList.mainWindow(of: targetPID)?.id : nil,
-            region: calibration.region)
+            calibration: calibration,
+            windowID: mode == .auto ? WindowList.mainWindow(of: targetPID)?.id : nil)
         let typer = Typer(
             plan: plan, charactersPerSecond: Preferences.charactersPerSecond,
             switchesMacInputSource: Preferences.switchesMacInputSource, remote: remote, delegate: self)

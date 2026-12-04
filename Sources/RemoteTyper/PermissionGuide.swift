@@ -14,16 +14,37 @@ enum PrivacyPane {
             }
         return URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)")
     }
+
+    /// `tccutil` 中的服务名。
+    var service: String {
+        switch self {
+        case .accessibility: "Accessibility"
+        case .screenRecording: "ScreenCapture"
+        }
+    }
+
+    var isGranted: Bool {
+        switch self {
+        case .accessibility: AXIsProcessTrusted()
+        case .screenRecording: CGPreflightScreenCaptureAccess()
+        }
+    }
 }
 
 /// 权限引导：说明权限用途的窗口，加上叠在系统设置上、可把 RemoteTyper 直接拖进权限列表的拖动条。
 /// 做法照搬 Barlet。
 ///
 /// 不调用系统的授权提示（`AXIsProcessTrustedWithOptions`、`CGRequestScreenCaptureAccess`）：它们与本窗口同时出现
-/// 会互相遮挡，且只把本程序以关闭状态加进列表；签名变化后列表里的旧条目看着开着却无效，拖进去会按当前签名重新登记。
+/// 会互相遮挡，且只把本程序以关闭状态加进列表。
+///
+/// 签名变化后（如从 ad-hoc 签名的旧版更新上来），列表里的旧条目看着开着却无效，往列表里拖也没有反应。
+/// 因此点「允许」时先清掉本程序在该页面的旧条目，并退出已打开的系统设置让它重新读取列表，再引导拖入。
 final class PermissionGuide: NSObject, NSWindowDelegate {
     private var window: PermissionWindow?
     private let dragGuide = SettingsDragGuide()
+    /// 本次运行已清理过的页面。每个页面只清一次：屏幕录制授权要重新打开本程序才生效，
+    /// 授权后再点「允许」时不能把刚给的授权清掉。
+    private var clearedPanes: Set<PrivacyPane> = []
 
     override init() {
         super.init()
@@ -65,16 +86,54 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
         let window = PermissionWindow()
         window.delegate = self
         window.accessibilityRow.onAllow = { [weak self] buttonFrame in
-            self?.dragGuide.present(.accessibility, from: buttonFrame)
+            self?.allow(.accessibility, from: buttonFrame)
         }
         window.screenRecordingRow.onAllow = { [weak self, weak window] buttonFrame in
             // 屏幕录制权限要重新打开本程序后才生效，「完成」改为「重新打开」
             window?.screenRecordingRequested()
-            self?.dragGuide.present(.screenRecording, from: buttonFrame)
+            self?.allow(.screenRecording, from: buttonFrame)
         }
         window.center()
         self.window = window
         return window
+    }
+
+    /// 打开系统设置并显示拖动条。还没授权时先清掉旧条目。
+    private func allow(_ pane: PrivacyPane, from buttonFrame: CGRect) {
+        guard !pane.isGranted, clearedPanes.insert(pane).inserted else {
+            dragGuide.present(pane, from: buttonFrame)
+            return
+        }
+        Task {
+            await Self.clearStaleEntry(pane)
+            dragGuide.present(pane, from: buttonFrame)
+        }
+    }
+
+    /// 删掉本程序在该页面的条目（没有条目时什么也不做），再退出系统设置：它开着时会沿用旧列表，拖进去仍没有反应。
+    /// `tccutil reset` 只动本程序自己的条目，不需要管理员权限。
+    private static func clearStaleEntry(_ pane: PrivacyPane) async {
+        guard let bundleID = Bundle.main.bundleIdentifier else { return }
+        let service = pane.service
+        await Task.detached {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+            process.arguments = ["reset", service, bundleID]
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            guard (try? process.run()) != nil else { return }
+            process.waitUntilExit()
+        }.value
+        let settings = NSRunningApplication.runningApplications(
+            withBundleIdentifier: SettingsDragGuide.settingsBundleID)
+        guard !settings.isEmpty else { return }
+        for app in settings { app.terminate() }
+        // 等它退出再打开，否则打开的还是旧进程
+        var waited = 0
+        while waited < 30, settings.contains(where: { !$0.isTerminated }) {
+            try? await Task.sleep(for: .milliseconds(100))
+            waited += 1
+        }
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -296,7 +355,7 @@ final class SettingsDragGuide: NSObject {
     var onBack: ((PrivacyPane) -> Void)?
     private(set) var pane: PrivacyPane?
 
-    private nonisolated static let settingsBundleID = "com.apple.systempreferences"
+    nonisolated static let settingsBundleID = "com.apple.systempreferences"
     private static let idleInterval: TimeInterval = 0.5
     private static let movingInterval: TimeInterval = 1.0 / 30
     /// 打开系统设置后等它的窗口出现的最长时间。

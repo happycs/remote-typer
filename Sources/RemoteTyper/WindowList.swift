@@ -49,6 +49,15 @@ nonisolated enum WindowList {
         onScreenWindows().first { $0.ownerPID == pid && $0.layer == 0 && $0.frame.width > 200 && $0.frame.height > 150 }
     }
 
+    /// 窗口所在屏幕每个点的像素数（Retina 屏为 2），按窗口中心所在的屏幕算。
+    @MainActor
+    static func pixelScale(of frame: CGRect) -> Int {
+        let cocoa = cocoaRect(frame)
+        let center = CGPoint(x: cocoa.midX, y: cocoa.midY)
+        let screen = NSScreen.screens.first { $0.frame.contains(center) } ?? NSScreen.main
+        return max(1, Int((screen?.backingScaleFactor ?? 1).rounded()))
+    }
+
     /// 全局坐标（左上角为原点）转为 Cocoa 屏幕坐标（左下角为原点）。
     static func cocoaRect(_ rect: CGRect) -> CGRect {
         let height = NSScreen.screens.first?.frame.maxY ?? 0

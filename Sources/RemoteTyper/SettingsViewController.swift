@@ -2,7 +2,7 @@ import AppKit
 import RemoteTyperCore
 import SwiftUI
 
-/// 设置面板：输入方式、远程中英文切换与校准、窗口透明度。从主窗口右上角弹出。
+/// 设置面板：输入方式、远程中英文切换与自动校准、窗口透明度。从主窗口右上角弹出。
 /// 用系统的分组表单（与「系统设置」相同的样式），校准等操作仍由本控制器处理。
 final class SettingsViewController: NSViewController {
     private unowned let host: MainWindowController
@@ -23,91 +23,190 @@ final class SettingsViewController: NSViewController {
         model.onTypingOptionsChange = { [weak host] in host?.typingOptionsDidChange() }
         model.onOpacityChange = { [weak host] in host?.setOpacity($0) }
         let actions = SettingsActions(
-            pickRegion: { [weak self] in self?.pickRegion() },
-            detectOnce: { [weak self] in self?.detectOnce() },
-            record: { [weak self] in self?.record(english: $0) })
+            calibrate: { [weak self] in self?.calibrate() },
+            choose: { [weak self] in self?.choose(currentIsEnglish: $0) },
+            swap: { [weak self] in self?.swap() })
         let hosting = NSHostingView(rootView: SettingsView(model: model, actions: actions))
         hosting.sizingOptions = [.intrinsicContentSize]
-        view = hosting
+        // 不按弹出框的安全区缩进，表单铺满
+        hosting.safeAreaRegions = []
+        hosting.translatesAutoresizingMaskIntoConstraints = false
+        // 弹出框在 macOS 26 是半透明玻璃，表单之外（上下边缘）会透出背后的内容；底板铺满整个弹出框
+        let background = OpaqueBackground()
+        background.addSubview(hosting)
+        NSLayoutConstraint.activate([
+            hosting.topAnchor.constraint(equalTo: background.topAnchor),
+            hosting.bottomAnchor.constraint(equalTo: background.bottomAnchor),
+            hosting.leadingAnchor.constraint(equalTo: background.leadingAnchor),
+            hosting.trailingAnchor.constraint(equalTo: background.trailingAnchor),
+        ])
+        self.hosting = hosting
+        view = background
         preferredContentSize = hosting.fittingSize
+        refreshCalibration()
     }
+
+    private var hosting: NSView?
 
     /// 「代码页」一行按需显示，高度会变；弹出框跟着内容调整大小。
     override func viewDidLayout() {
         super.viewDidLayout()
-        let size = view.fittingSize
+        guard let size = hosting?.fittingSize else { return }
         if size != preferredContentSize { preferredContentSize = size }
     }
 
     // MARK: - 校准
 
+    /// 校准中找到图标、等使用者指认哪张是英文时的结果。
+    private var pending: (found: AutoCalibration.Found, target: MainWindowController.CalibrationTarget)?
+    private var calibrationTask: Task<Void, Never>?
+
     private func say(_ text: String) {
         model.calibrationStatus = text
     }
 
-    private func pickRegion() {
-        guard let windowID = host.captureWindow(report: say) else { return }
-        Task {
-            do {
-                let frame = try await ScreenCapture.frame(of: windowID)
-                regionPicker.pick(over: frame) { [self] region in
-                    guard let region else { return }
-                    host.calibration.setRegion(region)
-                    calibrationDidReset(keepingRegion: true)
-                    say(String(localized: "Selected. Switch the remote to EN, then click Record EN."))
-                }
-            } catch {
-                say(error.localizedDescription)
+    /// 按当前目标和窗口大小显示已保存的校准结果。打开设置面板、换目标 App 时调用。
+    func refreshCalibration() {
+        guard calibrationTask == nil else { return }
+        pending = nil
+        model.choice = nil
+        let saved = host.savedCalibration()
+        model.englishThumbnail = saved?.english.image
+        model.chineseThumbnail = saved?.chinese.image
+        say(saved == nil ? SettingsModel.calibrationHint : SettingsModel.calibratedHint)
+    }
+
+    private func calibrate() {
+        guard calibrationTask == nil else { return }
+        guard AXIsProcessTrusted() else {
+            say(String(localized: "Accessibility permission is needed to press the switch key."))
+            host.onNeedAccessibility?()
+            return
+        }
+        guard host.captureWindow(report: say) != nil, let target = host.calibrationTarget() else { return }
+        pending = nil
+        model.choice = nil
+        model.isCalibrating = true
+        say(
+            String(
+                localized:
+                    "Calibrating… The switch key is pressed twice, and the remote ends up as it was. Press Esc to cancel."
+            ))
+        calibrationTask = Task {
+            defer {
+                calibrationTask = nil
+                model.isCalibrating = false
             }
+            await run(target, area: CGRect(origin: .zero, size: target.windowSize), usesWholeArea: false)
         }
     }
 
-    private func record(english: Bool) {
-        guard let region = host.calibration.region else {
-            say(String(localized: "Click Select Indicator first."))
+    private func run(_ target: MainWindowController.CalibrationTarget, area: CGRect, usesWholeArea: Bool) async {
+        guard await host.typerActivateTarget() else {
+            say(String(localized: "Couldn't bring the target app to the front."))
             return
         }
-        guard let windowID = host.captureWindow(report: say) else { return }
-        Task {
-            do {
-                let image = try await ScreenCapture.capture(windowID: windowID, region: region)
-                host.calibration.record(image, english: english)
-                if english {
-                    model.englishThumbnail = image.image
-                } else {
-                    model.chineseThumbnail = image.image
-                }
-                if host.calibration.isComplete {
-                    host.calibrationDidComplete()
-                    say(
-                        String(
-                            localized:
-                                "Calibrated, and Remote input is now Auto. Check that the two thumbnails show EN and 中."
-                        ))
-                } else if english {
-                    say(String(localized: "Recorded EN. Switch the remote to 中, then click Record 中."))
-                } else {
-                    say(String(localized: "Recorded 中. Switch the remote to EN, then click Record EN."))
-                }
-            } catch {
-                say(String(localized: "Screenshot failed: \(error.localizedDescription)"))
+        try? await Task.sleep(for: .milliseconds(300))
+        do {
+            let found = try await AutoCalibration.run(
+                windowID: target.windowID, area: area, usesWholeArea: usesWholeArea, toggleKey: Preferences.toggleKey,
+                settle: .milliseconds(Preferences.settleMilliseconds),
+                isTargetFrontmost: { [host] in host.typerIsTargetFrontmost() })
+            NSApp.activate()
+            let isEnglish = await Task.detached {
+                IndicatorReader.isEnglish(current: found.current, other: found.other)
+            }.value
+            if let isEnglish {
+                finish(found, target: target, currentIsEnglish: isEnglish, recognized: true)
+            } else {
+                pending = (found, target)
+                model.choice = (found.current.image, found.other.image)
+                say(String(localized: "Found the indicator. Click the one that shows English."))
             }
+        } catch AutoCalibration.Failure.notFound where !usesWholeArea {
+            say(
+                String(
+                    localized: "Couldn't find the indicator. Drag a box around the 中/英 indicator; a rough box is fine.")
+            )
+            guard let area = await pickArea(target) else {
+                say(String(localized: "Calibration canceled."))
+                return
+            }
+            say(
+                String(
+                    localized:
+                        "Calibrating… The switch key is pressed twice, and the remote ends up as it was. Press Esc to cancel."
+                ))
+            await run(target, area: area, usesWholeArea: true)
+        } catch {
+            NSApp.activate()
+            say(Self.message(for: error))
         }
     }
 
-    private func detectOnce() {
-        guard let reference = host.calibration.reference, let region = host.calibration.region else {
-            say(String(localized: "Not calibrated yet. Select the indicator, then record EN and 中."))
-            return
+    /// 让使用者在目标窗口上框出大概位置。取消时返回 nil。
+    private func pickArea(_ target: MainWindowController.CalibrationTarget) async -> CGRect? {
+        guard let frame = try? await ScreenCapture.frame(of: target.windowID) else { return nil }
+        return await withCheckedContinuation { continuation in
+            regionPicker.pick(over: frame) { continuation.resume(returning: $0) }
         }
-        guard let windowID = host.captureWindow(report: say) else { return }
-        Task {
-            do {
-                let image = try await ScreenCapture.capture(windowID: windowID, region: region)
-                show(reference.classify(image))
-            } catch {
-                say(String(localized: "Screenshot failed: \(error.localizedDescription)"))
-            }
+    }
+
+    private func choose(currentIsEnglish: Bool) {
+        guard let (found, target) = pending else { return }
+        finish(found, target: target, currentIsEnglish: currentIsEnglish, recognized: false)
+    }
+
+    private func finish(
+        _ found: AutoCalibration.Found, target: MainWindowController.CalibrationTarget, currentIsEnglish: Bool,
+        recognized: Bool
+    ) {
+        pending = nil
+        model.choice = nil
+        let calibration = Calibration(
+            region: found.region, english: currentIsEnglish ? found.current : found.other,
+            chinese: currentIsEnglish ? found.other : found.current)
+        CalibrationStore.save(calibration, app: target.app, windowSize: target.windowSize, scale: target.scale)
+        model.englishThumbnail = calibration.english.image
+        model.chineseThumbnail = calibration.chinese.image
+        host.calibrationDidComplete()
+        say(
+            recognized
+                ? String(
+                    localized:
+                        "Calibrated and saved, and Remote input is now Auto. If the EN and 中 thumbnails are the wrong way round, click Swap."
+                )
+                : String(localized: "Calibrated and saved, and Remote input is now Auto."))
+    }
+
+    /// 自动认错了英文和中文时对调。
+    private func swap() {
+        guard let saved = host.savedCalibration(), let target = host.calibrationTarget() else { return }
+        let swapped = Calibration(region: saved.region, english: saved.chinese, chinese: saved.english)
+        CalibrationStore.save(swapped, app: target.app, windowSize: target.windowSize, scale: target.scale)
+        model.englishThumbnail = swapped.english.image
+        model.chineseThumbnail = swapped.chinese.image
+        say(String(localized: "Swapped EN and 中."))
+    }
+
+    private static func message(for error: any Error) -> String {
+        switch error {
+        case AutoCalibration.Failure.cancelled:
+            String(localized: "Calibration canceled.")
+        case AutoCalibration.Failure.focusLost:
+            String(localized: "The target app left the front, so calibration stopped.")
+        case AutoCalibration.Failure.notFound:
+            String(
+                localized: "Couldn't find the indicator in the box. Check the switch key and the wait after switching.")
+        case AutoCalibration.Failure.unchanged:
+            String(
+                localized:
+                    "The indicator didn't change after pressing the switch key. Check the switch key and the wait after switching."
+            )
+        case AutoCalibration.Failure.unstable:
+            String(localized: "The indicator kept changing. Try again, or wait longer after switching.")
+        default:
+            String(localized: "Screenshot failed: \(error.localizedDescription)")
         }
     }
 
@@ -123,22 +222,17 @@ final class SettingsViewController: NSViewController {
         let chinese = result.chineseDifference.map { String(format: "%.1f", $0) } ?? "–"
         say(String(localized: "Detected: \(mode) (difference from EN \(english), from 中 \(chinese))"))
     }
-
-    /// 目标 App 变了或重新框选，清掉参考图缩略图。
-    func calibrationDidReset(keepingRegion: Bool = false) {
-        model.englishThumbnail = nil
-        model.chineseThumbnail = nil
-        if !keepingRegion {
-            say(SettingsModel.calibrationHint)
-        }
-    }
 }
 
 /// 设置面板的状态。改动立即写入 `Preferences`。
 @Observable
 final class SettingsModel {
     static let calibrationHint = String(
-        localized: "After calibrating, choose Auto and RemoteTyper detects and switches 中/EN for you.")
+        localized:
+            "Click Calibrate. RemoteTyper finds the remote's 中/EN indicator, then checks and switches it before typing."
+    )
+    static let calibratedHint = String(
+        localized: "Calibrated for this window size. After resizing the window, calibrate again.")
 
     @ObservationIgnored var onTypingOptionsChange: () -> Void = {}
     @ObservationIgnored var onOpacityChange: (Double) -> Void = { _ in }
@@ -170,13 +264,17 @@ final class SettingsModel {
 
     var englishThumbnail: NSImage?
     var chineseThumbnail: NSImage?
+    /// 等使用者指认英文：现在的状态和另一种状态的图标。
+    var choice: (current: NSImage?, other: NSImage?)?
+    var isCalibrating = false
     var calibrationStatus = SettingsModel.calibrationHint
 }
 
 struct SettingsActions {
-    let pickRegion: () -> Void
-    let detectOnce: () -> Void
-    let record: (_ english: Bool) -> Void
+    let calibrate: () -> Void
+    /// 参数：现在的状态是否为英文。
+    let choose: (_ currentIsEnglish: Bool) -> Void
+    let swap: () -> Void
 }
 
 /// 界面文字都用 String 的 localized 初始化方法取得：界面文字检查脚本只认这种写法，不认 SwiftUI 的 LocalizedStringKey。
@@ -224,15 +322,37 @@ struct SettingsView: View {
                         Text(String(localized: "\(value) ms")).tag(value)
                     }
                 }
-                LabeledContent(String(localized: "Indicator")) {
-                    Button(String(localized: "Select Indicator"), action: actions.pickRegion)
-                    Button(String(localized: "Detect Once"), action: actions.detectOnce)
-                }
-                LabeledContent(String(localized: "References")) {
-                    Button(String(localized: "Record EN")) { actions.record(true) }
-                    Thumbnail(image: model.englishThumbnail)
-                    Button(String(localized: "Record 中")) { actions.record(false) }
-                    Thumbnail(image: model.chineseThumbnail)
+                LabeledContent(String(localized: "Auto-detect")) {
+                    if let choice = model.choice {
+                        Text(String(localized: "Which is EN?")).foregroundStyle(.secondary)
+                        Button {
+                            actions.choose(true)
+                        } label: {
+                            Thumbnail(image: choice.current)
+                        }
+                        .buttonStyle(.plain)
+                        Button {
+                            actions.choose(false)
+                        } label: {
+                            Thumbnail(image: choice.other)
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        if model.englishThumbnail != nil {
+                            Text("EN").foregroundStyle(.secondary)
+                            Thumbnail(image: model.englishThumbnail)
+                            Text("中").foregroundStyle(.secondary)
+                            Thumbnail(image: model.chineseThumbnail)
+                            Button(String(localized: "Swap"), action: actions.swap)
+                                .disabled(model.isCalibrating)
+                        }
+                        Button(
+                            model.englishThumbnail == nil
+                                ? String(localized: "Calibrate") : String(localized: "Recalibrate"),
+                            action: actions.calibrate
+                        )
+                        .disabled(model.isCalibrating)
+                    }
                 }
             } header: {
                 Text(String(localized: "Remote 中/EN"))
@@ -250,9 +370,17 @@ struct SettingsView: View {
         .scrollDisabled(true)
         // 弹出框在 macOS 26 是半透明玻璃，透出背后的内容；表单用不透明的标准背景
         .scrollContentBackground(.hidden)
-        .background(Color(nsColor: .windowBackgroundColor))
         .frame(width: 400)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// 不透明的窗口底色，深浅色切换时更新。
+private final class OpaqueBackground: NSView {
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
     }
 }
 

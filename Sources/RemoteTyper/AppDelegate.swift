@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
         if !AXIsProcessTrusted() { requestAccessibility() }
         Snapshot.writeIfRequested(mainWindow)
+        SelfTest.runIfRequested(mainWindow)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

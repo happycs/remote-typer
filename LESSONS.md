@@ -8,6 +8,56 @@ record what triggered it, the root cause, the rule or check that now catches it,
 the regression test if there is one. Once a rule is stable, move it into the
 development guide and link to it from here instead of repeating it.
 
+## 2026-12-04: Citrix showed ENG instead of 中/英, and detection said "unknown"
+
+Calibration on Citrix had saved 英 and 中 correctly. When the user sent from a
+PowerShell window, the session's taskbar showed "ENG": the English keyboard was
+active, so there was no 中/英 indicator at all, and both differences were large (62
+and 48). Detection now reads the text around the region when neither reference
+matches, and "ENG" counts as English. The self-test on Citrix read "ENG" from the
+strip next to the network and volume icons; on UU Remote the references still
+match (1.9 and 35.3), so the fallback never runs there.
+
+The self-test also showed two Citrix Viewer processes, each with a window of the
+same size at the same place, and only one of them in RemoteTyper's target list
+(`NSWorkspace.runningApplications` didn't include the other). `selectTarget` picks
+a process from the list. Whether the list can pick the wrong Citrix session hasn't
+been seen in use yet.
+
+## 2026-12-04: Automatic calibration found the indicator but detection said "unknown"
+
+The first version of automatic calibration
+([ADR 0014](docs/adr/0014-calibrate-automatically-and-keep-the-calibration.md))
+found 英 and 中 correctly on UU Remote, but every send stopped with "can't tell".
+Two causes, found one after the other:
+
+- The indicator is about 16 points. Comparing at a fixed position, a 1-pixel
+  diagonal shift took the saved 中 from 0 to 29.8 against 中 and 35.6 against 英,
+  which is "unknown". Detection now searches 4 points around the region.
+- Captures were downscaled to one pixel per point. The references were cut from a
+  whole-window capture; detection captured the small region on its own. The two
+  were downscaled differently, so they never matched. The check at the end of
+  calibration was loose enough to pass anyway. Captures now use the screen's own
+  pixels, and the check requires a difference of 12 or less.
+
+Guessing from the user's reports took three rounds. What settled it was a self-test
+mode (`REMOTETYPER_SELFTEST`, see [docs/development.md](docs/development.md)) that
+runs calibration and detection in the app and writes the images and differences to
+a directory. It showed differences of 0 and 35. Run it before asking the user to
+try again.
+
+## 2026-12-04: Dragging the app in did nothing after updating to 0.1.2
+
+0.1.2 is the first release signed with the release certificate; earlier ones were
+ad-hoc. After updating, the Accessibility list still had the RemoteTyper entry from the
+old signature, switched on but no longer matching. The permission guide said to drag
+the app in, and the drag did nothing. The guide's comment claimed that a drag
+re-registers the current signature; that is only true when there's no entry yet. The
+guide now removes the app's own entry with `tccutil reset` and quits System Settings
+before opening the pane (see the earlier entry about System Settings keeping a stale
+list). `tccutil reset` for the app's own bundle ID works without admin rights; this was
+checked from a terminal on com.apple.TextEdit.
+
 ## 2026-11-24: UU Remote turns Unicode key events into "a"
 
 Typing "你好" with Unicode key events (`CGEvent.keyboardSetUnicodeString`) produced

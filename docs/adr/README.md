@@ -8,7 +8,7 @@ and what it costs. The format is [MADR](https://adr.github.io/madr/).
 | [0001](0001-run-on-the-mac-with-appkit.md) | Run on the Mac, built with AppKit | Accepted |
 | [0002](0002-no-unicode-key-events.md) | Don't type with Unicode key events | Accepted |
 | [0003](0003-type-chinese-with-alt-codes.md) | Type Chinese with Alt codes | Superseded by 0008 |
-| [0004](0004-detect-remote-input-method-from-screenshots.md) | Detect the remote input method from screenshots, with a manual override | Accepted |
+| [0004](0004-detect-remote-input-method-from-screenshots.md) | Detect the remote input method from screenshots, with a manual override | Accepted; calibration superseded by 0014 |
 | [0005](0005-permission-guide-instead-of-system-prompts.md) | Guide permissions with Barlet's window, not system prompts | Accepted |
 | [0006](0006-sign-with-apple-development-certificate.md) | Sign with the Apple Development certificate | Accepted |
 | [0007](0007-official-swift-tooling-for-code-quality.md) | Use Apple's own tooling for code quality | Accepted |
@@ -17,6 +17,8 @@ and what it costs. The format is [MADR](https://adr.github.io/madr/).
 | [0010](0010-type-chinese-for-windows-through-powershell.md) | Type Chinese for Windows programs through PowerShell | Accepted |
 | [0011](0011-update-from-signed-github-releases.md) | Update from signed GitHub releases | Accepted; signing superseded by 0012 |
 | [0012](0012-sign-releases-with-a-self-signed-certificate.md) | Sign releases with a self-signed certificate | Accepted |
+| [0013](0013-run-checks-through-the-harness-makefile.md) | Run checks through the harness Makefile | Accepted |
+| [0014](0014-calibrate-automatically-and-keep-the-calibration.md) | Calibrate automatically and keep the calibration | Accepted |
 
 ## Writing a new record
 

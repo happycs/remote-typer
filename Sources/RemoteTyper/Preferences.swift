@@ -1,7 +1,7 @@
 import Foundation
 import RemoteTyperCore
 
-/// 设置项，保存在 UserDefaults。只保存选项，不保存发送过的文字和截图。
+/// 设置项，保存在 UserDefaults。只保存选项，不保存发送过的文字和截图（校准结果见 `CalibrationStore`）。
 enum Preferences {
     private static let defaults = UserDefaults.standard
 

@@ -5,7 +5,8 @@ How to build, check and change RemoteTyper. For what the app does and why, see
 
 ## Build, test and run
 
-- `scripts/check.sh` runs every check below; run it before each commit.
+- `make verify` runs every check below; run it before each commit. `scripts/check.sh`
+  does the same.
 - `swift build` is a quick compile check; `swift test` runs the `RemoteTyperCore` tests.
 - `scripts/build-app.sh` builds, assembles and signs `build/RemoteTyper.app`. Always use
   it to produce the app: it signs with the "Apple Development" certificate, so macOS
@@ -16,17 +17,33 @@ How to build, check and change RemoteTyper. For what the app does and why, see
 
 ### Checks
 
-`scripts/check.sh` stops at the first failure. `scripts/check.sh --fix` formats the
-code first. The tools are chosen in
-[ADR 0007](adr/0007-official-swift-tooling-for-code-quality.md).
+`make verify` stops at the first failure; `make format` formats the code. The tools
+are chosen in [ADR 0007](adr/0007-official-swift-tooling-for-code-quality.md), and
+the Makefile comes from the harness Swift overlay
+([ADR 0013](adr/0013-run-checks-through-the-harness-makefile.md)).
 
-| Step | Command |
+| Step | Run by |
 | --- | --- |
-| Format and lint, rules in `.swift-format` | `swift format lint --strict --recursive Package.swift Sources Tests Tools` |
-| Compile with warnings as errors | `swift build -Xswiftc -warnings-as-errors` |
-| Unit tests | `swift test` |
-| Resource files | `plutil -lint Resources/Info.plist Resources/*.lproj/Localizable.strings` |
-| UI strings in every language | `swift Tools/check-strings/check-strings.swift` |
+| Format and lint, rules in `.swift-format`; SW-02 | `make lint` (`swift format lint --strict` on `Package.swift Sources Tests Tools`) |
+| Compile sources and tests with warnings as errors | `make lint` (`swift build --build-tests -Xswiftc -warnings-as-errors`) |
+| Unit tests | `make test` (`swift test`) |
+| Resource files | `make verify` (`plutil -lint Resources/Info.plist Resources/*.lproj/Localizable.strings`) |
+| UI strings in every language | `make verify` (`swift Tools/check-strings/check-strings.swift`) |
+
+The harness builds in `.build/harness`, so it doesn't invalidate the `swift build`
+cache.
+
+### Code rules
+
+| ID | Rule | Exception |
+| --- | --- | --- |
+| SW-01 | No force unwraps, `try!` or implicitly unwrapped optionals (`.swift-format`) | `// swift-format-ignore: <Rule>`, with the reason on the line above |
+| SW-02 | Every `swift-format-ignore` has a comment with the reason on the line above | None |
+| SW-03 | No compiler warnings, in sources or tests | None |
+
+Put the reason on its own line: swift-format ignores a `swift-format-ignore` comment
+with anything after the rule names. The project has no baseline of existing
+violations, so every violation fails.
 
 ### Checking the layout
 
@@ -40,6 +57,26 @@ REMOTETYPER_SNAPSHOT=/tmp/shot.png build/RemoteTyper.app/Contents/MacOS/RemoteTy
 It writes `shot.png` (main window), `shot-settings.png` and `shot-permissions.png`,
 then quits.
 
+### Checking calibration on the remote
+
+The terminal can't capture the remote window, but the app can. Start it with a
+self-test directory; it calibrates on the target (pressing the switch key twice),
+saves the result, detects five times the way sending does, writes `log.txt` and the
+bottom-right and indicator images there, then quits:
+
+```sh
+open -n --env REMOTETYPER_SELFTEST=/tmp/selftest build/RemoteTyper.app
+```
+
+Add `--env REMOTETYPER_SELFTEST_TARGET=<bundle ID>` to pick the target, and
+`--env REMOTETYPER_SELFTEST_DETECT_ONLY=1` to skip calibration and press no keys,
+only detecting with the saved calibration.
+
+Use `open`, not the binary directly: a process started from the terminal counts
+as the terminal for Screen Recording. The target app must be the one RemoteTyper
+picks on launch, with its window visible. It may fail with "couldn't activate
+target" while you're using another app; run it again.
+
 ## Structure
 
 - `Sources/RemoteTyperCore` holds pure logic with no AppKit: the key map, Alt codes,
@@ -51,6 +88,11 @@ then quits.
 - The settings popover (`SettingsViewController.swift`) is a SwiftUI `Form` with the
   `.grouped` style, hosted in AppKit, so it looks like System Settings. Everything
   else is AppKit.
+- `AutoCalibration.swift` presses the switch key twice and finds the indicator with
+  `RemoteTyperCore/IndicatorLocator.swift`; `IndicatorReader.swift` reads 中 or 英 with
+  Vision; `Calibration.swift` saves the result per app, window size and screen scale.
+  `IndicatorDetector.swift` does the detection before each send, falling back to
+  reading "ENG". `SelfTest.swift` runs all of it from the terminal (see above).
 - `Updater.swift` and `UpdatePackage.swift` check for, verify and install updates,
   ported from Curtain; the testable parts are in `RemoteTyperCore/Update.swift`.
 - `PermissionGuide.swift` (the permission window and the System Settings drag bar) is
@@ -88,11 +130,15 @@ re-testing. The reasoning is in the decision records under [adr/](adr/README.md)
   line breaks".
 - **One switch key press.** Press the remote's 中/EN switch key at most once per send;
   a second press switches back ([ADR 0004](adr/0004-detect-remote-input-method-from-screenshots.md)).
+  Calibration is the exception: it presses the key twice on purpose, so the remote
+  ends up as it was.
 - **No system permission prompts.** Don't call `AXIsProcessTrustedWithOptions` with
   the prompt option or `CGRequestScreenCaptureAccess`. Show `PermissionGuide` instead
   ([ADR 0005](adr/0005-permission-guide-instead-of-system-prompts.md)).
-- **Nothing on disk.** Don't log or persist the typed text or the calibration
-  screenshots; the text often contains passwords. The updater writes only the
+- **Nothing on disk.** Don't log or persist the typed text or whole-window
+  screenshots; the text often contains passwords. Calibration keeps only the images
+  cropped to the 中/英 indicator
+  ([ADR 0014](adr/0014-calibrate-automatically-and-keep-the-calibration.md)). The updater writes only the
   downloaded app, in a temporary folder next to the installed one.
 - **Don't write literal `\u` escapes in source or docs by hand.** Editing tools have
   turned them into the characters they encode. Build them in code (see

@@ -83,15 +83,16 @@ RemoteTyper takes a screenshot of home's 中/英 indicator inside the UU Remote 
 Why this approach, and what else was considered, is in
 [ADR 0004](adr/0004-detect-remote-input-method-from-screenshots.md).
 
-1. **Calibrate:** select the indicator, then record one reference image with the
-   remote in EN and one in 中.
+1. **Calibrate:** press the switch key twice and find the indicator from what
+   changed, keeping one reference image per state
+   ([ADR 0014](adr/0014-calibrate-automatically-and-keep-the-calibration.md)).
 2. **Detect:** capture the same area and compare its grayscale pixels with both
    references. The closer one wins. If neither is close, the result is "unknown".
 
 Only the UU Remote window is captured, so RemoteTyper's own window can cover it.
 The area is stored relative to the window's top-left corner and survives moving
-the window. Resizing the window, changing the remote input method, or hiding the
-taskbar means recalibrating.
+the window. Calibrations are saved per app and window size. A new window size,
+changing the remote input method, or hiding the taskbar means calibrating again.
 
 The **Remote input** control on the main window has three settings, and the user
 can change it at any time:
@@ -126,7 +127,7 @@ directly at a server prompt.
 | 2 | Remote in 中, repeat test 1 | Do letters become candidates? | Yes |
 | 3 | Method B, type "你好" | Characters match | Failed: became `a'a` |
 | 4 | Method C, type "测试 abc" | Chinese and English match | Failed: each Chinese character became `?` |
-| 5 | Calibrate, switch the remote to 中, click Detect Once | Shows 中, then EN after switching | Pending |
+| 5 | Click Calibrate with the remote in 中, then send in Auto | Finds the indicator, labels 英 and 中, the remote is back in 中; Auto switches to EN before typing | Passed on UU Remote with Microsoft Pinyin; self-test differences 0 and 35 |
 | 6 | Method D at a server prompt: `echo $'\u4e2d'`, then a grep with Chinese | Prints 中; grep matches the Chinese | Pending |
 | 7 | Method E in a PowerShell window on home, then paste into Notepad++ | Shows the text; the paste matches | Manual `Set-Clipboard` check passed; app command pending |
 
@@ -159,7 +160,7 @@ Test 6 needs bash 4.2 or later (CentOS 7 has 4.2) or zsh, with a UTF-8 locale.
   ([ADR 0011](adr/0011-update-from-signed-github-releases.md)).
 
 No history or logs are kept, so customer data and passwords don't end up on disk.
-Settings are saved; the calibration images are not.
+Settings are saved, and so are the calibration images, cropped to the indicator.
 
 ### 5.2 Technology
 

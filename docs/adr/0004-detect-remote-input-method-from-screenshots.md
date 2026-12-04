@@ -1,6 +1,6 @@
 # 0004. Detect the remote input method from screenshots, with a manual override
 
-- Status: Accepted
+- Status: Accepted; calibration superseded by [0014](0014-calibrate-automatically-and-keep-the-calibration.md)
 - Date: 2026-11-24
 
 ## Context and Problem Statement

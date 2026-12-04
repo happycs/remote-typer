@@ -24,9 +24,8 @@ nonisolated struct Typer: Sendable {
         var mode: RemoteInputMode
         var toggleKey: ToggleKey
         var settle: Duration
-        var reference: InputModeReference?
+        var calibration: Calibration?
         var windowID: CGWindowID?
-        var region: CGRect?
     }
 
     enum Outcome: Sendable {
@@ -100,9 +99,11 @@ nonisolated struct Typer: Sendable {
             await delegate.typerDidSwitchRemoteToEnglish()
             return nil
         case .auto:
-            guard remote.reference != nil, remote.windowID != nil, remote.region != nil else {
+            guard remote.calibration != nil, remote.windowID != nil else {
                 return String(
-                    localized: "Auto-detect isn't calibrated yet. Calibrate in Settings, or choose EN or 中 by hand.")
+                    localized:
+                        "Auto-detect isn't calibrated for this window size. Calibrate in Settings, or choose EN or 中 by hand."
+                )
             }
             switch await detect() {
             case .english:
@@ -131,13 +132,12 @@ nonisolated struct Typer: Sendable {
     }
 
     private func detect() async -> DetectedInputMode {
-        guard let reference = remote.reference, let windowID = remote.windowID, let region = remote.region,
-            let image = try? await ScreenCapture.capture(windowID: windowID, region: region)
+        guard let calibration = remote.calibration, let windowID = remote.windowID,
+            let outcome = try? await IndicatorDetector.detect(windowID: windowID, calibration: calibration)
         else {
             return .unknown
         }
-        let result = reference.classify(image)
-        await delegate.typer(didDetect: result)
-        return result.mode
+        await delegate.typer(didDetect: outcome.result)
+        return outcome.result.mode
     }
 }
