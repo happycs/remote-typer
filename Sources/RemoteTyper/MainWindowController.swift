@@ -35,24 +35,24 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     private let macInput = MacInputSource()
     /// 不贴边 / 左 / 右 / 上 / 下。贴边后顶栏只留这一项和发送按钮。
     private let dockPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
-    private var settingsButton: NSButton!
-    private var remoteLabel: NSTextField!
-    private var chineseLabel: NSTextField!
-    private var rootStack: NSStackView!
-    private var topBar: NSStackView!
+    private let settingsButton = NSButton()
+    private let remoteLabel = NSTextField(labelWithString: "")
+    private let chineseLabel = NSTextField(labelWithString: "")
+    private let rootStack = NSStackView()
+    private let topBar = NSStackView()
     /// 输入框所在的一行。上下贴边时发送按钮也放在这一行。
-    private var editorRow: NSStackView!
-    private var bottomBar: NSStackView!
+    private let editorRow = NSStackView()
+    private let bottomBar = NSStackView()
     /// 发送按钮是否和输入框同一行。左右贴边和不贴边时它在最下面单独一行。
     private var sendBesideField = false
     /// 贴边后把远程输入法和中文方式竖着排，不带标题。
     private let dockedModes = NSStackView()
     private let topSpacer = NSView()
     private let bottomSpacer = NSView()
-    private var rootTop: NSLayoutConstraint!
-    private var rootLeading: NSLayoutConstraint!
-    private var rootTrailing: NSLayoutConstraint!
-    private var rootBottom: NSLayoutConstraint!
+    private var rootTop: NSLayoutConstraint?
+    private var rootLeading: NSLayoutConstraint?
+    private var rootTrailing: NSLayoutConstraint?
+    private var rootBottom: NSLayoutConstraint?
     /// 贴边时把内容钉成固定尺寸，避免自动布局把窗口缩到屏幕边缘。
     private var rootSizeConstraints: [NSLayoutConstraint] = []
     private var followTimer: Timer?
@@ -76,11 +76,11 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
-        window.level = .normal
         window.minSize = CGSize(width: 660, height: 260)
         window.alphaValue = Preferences.windowOpacity
         window.delegate = self
         buildContent()
+        applyUndockedWindowLevel()
         refreshTargets(selectingPreferred: true)
         rememberTarget()
         selectRemoteModeForCalibration()
@@ -114,7 +114,9 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         let settingsImage =
             NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: String(localized: "Settings"))?
             .withSymbolConfiguration(.init(pointSize: 14, weight: .regular)) ?? NSImage()
-        settingsButton = NSButton(image: settingsImage, target: self, action: #selector(toggleSettings(_:)))
+        settingsButton.image = settingsImage
+        settingsButton.target = self
+        settingsButton.action = #selector(toggleSettings(_:))
         settingsButton.isBordered = false
         settingsButton.contentTintColor = .secondaryLabelColor
         settingsButton.toolTip = String(localized: "Settings")
@@ -131,7 +133,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         preview.lineBreakMode = .byCharWrapping
         preview.cell?.truncatesLastVisibleLine = true
         preview.isHidden = true
-        editorRow = NSStackView(views: [card])
+        editorRow.setViews([card], in: .leading)
         editorRow.orientation = .horizontal
         editorRow.alignment = .centerY
         editorRow.spacing = 8
@@ -190,8 +192,8 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
 
         // 顶栏：发给谁、远程输入法、中文方式、贴边；底部是状态和发送按钮。
         // 贴边后藏起目标选择和设置，输入法、中文方式只留选择控件，不留标题。
-        remoteLabel = NSTextField(labelWithString: String(localized: "Remote input"))
-        chineseLabel = NSTextField(labelWithString: String(localized: "Chinese to"))
+        remoteLabel.stringValue = String(localized: "Remote input")
+        chineseLabel.stringValue = String(localized: "Chinese to")
         remoteLabel.textColor = .secondaryLabelColor
         chineseLabel.textColor = .secondaryLabelColor
         targetPopUp.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -206,9 +208,9 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         editorStack.setContentHuggingPriority(.defaultLow, for: .vertical)
         editorStack.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
 
-        topBar = NSStackView(views: [
-            targetPopUp, remoteLabel, remoteMode, chineseLabel, chineseMode, topSpacer, dockPopUp, settingsButton,
-        ])
+        topBar.setViews(
+            [targetPopUp, remoteLabel, remoteMode, chineseLabel, chineseMode, topSpacer, dockPopUp, settingsButton],
+            in: .leading)
         topBar.orientation = .horizontal
         topBar.alignment = .centerY
         topBar.spacing = 8
@@ -220,24 +222,28 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         dockedModes.isHidden = true
         dockedModes.setContentHuggingPriority(.required, for: .vertical)
 
-        bottomBar = NSStackView(views: [status, bottomSpacer, sendButton])
+        bottomBar.setViews([status, bottomSpacer, sendButton], in: .leading)
         bottomBar.orientation = .horizontal
         bottomBar.alignment = .centerY
         bottomBar.spacing = 12
         bottomBar.setContentHuggingPriority(.required, for: .vertical)
 
-        rootStack = NSStackView(views: [topBar, dockedModes, editorStack, bottomBar])
+        rootStack.setViews([topBar, dockedModes, editorStack, bottomBar], in: .leading)
         rootStack.orientation = .vertical
         rootStack.alignment = .leading
         rootStack.spacing = 12
         rootStack.translatesAutoresizingMaskIntoConstraints = false
         background.addSubview(rootStack)
-        rootTop = rootStack.topAnchor.constraint(equalTo: background.topAnchor, constant: 32)
-        rootLeading = rootStack.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 20)
-        rootTrailing = rootStack.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -20)
-        rootBottom = rootStack.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -16)
+        let top = rootStack.topAnchor.constraint(equalTo: background.topAnchor, constant: 32)
+        let leading = rootStack.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 20)
+        let trailing = rootStack.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -20)
+        let bottom = rootStack.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -16)
+        rootTop = top
+        rootLeading = leading
+        rootTrailing = trailing
+        rootBottom = bottom
         NSLayoutConstraint.activate([
-            rootTop, rootLeading, rootTrailing, rootBottom,
+            top, leading, trailing, bottom,
             topBar.widthAnchor.constraint(equalTo: rootStack.widthAnchor),
             dockedModes.widthAnchor.constraint(equalTo: rootStack.widthAnchor),
             editorStack.widthAnchor.constraint(equalTo: rootStack.widthAnchor),
@@ -245,7 +251,8 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         ])
         // 按钮的布局高度不含边框外溢，下限要加上这段，才和看到的按钮一样高。
         let buttonChrome = sendButton.alignmentRectInsets.top + sendButton.alignmentRectInsets.bottom
-        card.heightAnchor.constraint(greaterThanOrEqualTo: sendButton.heightAnchor, constant: buttonChrome).isActive = true
+        card.heightAnchor.constraint(greaterThanOrEqualTo: sendButton.heightAnchor, constant: buttonChrome).isActive =
+            true
 
         popover.contentViewController = settings
         // 切到 UU 远程切换输入法时不关闭
@@ -474,7 +481,6 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     private func rememberTarget() {
         guard let key = targetAppKey() else { return }
         Preferences.lastTargetAppID = key
-        Preferences.migrateGlobalDockIfNeeded(into: key)
     }
 
     /// 当前目标不在了，但上次那个远程应用又开着，就切回去，好按它的贴边记录贴上。
@@ -608,27 +614,29 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         }
         // 拖边改宽度时先别抢 setFrame，松手后再贴回去。
         if window.inLiveResize { return }
-        guard TargetApp.isRunning(targetPID), let frame = dockFrame(for: edge) else {
+        guard TargetApp.isRunning(targetPID), let session = WindowList.sessionWindow(of: targetPID) else {
             if isDocked {
                 leaveDock()
                 say(String(localized: "The target window isn't available, so RemoteTyper is no longer attached."))
             }
             return
         }
-        guard let target = WindowList.sessionWindow(of: targetPID) else { return }
+        // 这一拍只查一次远程桌面窗口，后面复用。
+        let frame = dockFrame(for: edge, session: session)
         enterDock(frame)
         refreshDockedControlRow()
         // 紧贴目标窗口正上方，中间不能再插进别的窗口。
-        stickBesideTarget(windowID: target.id)
-        takeClipboardWhenSessionAppears()
+        stickBesideTarget(windowID: session.id)
+        takeClipboardWhenSessionAppears(session: session)
     }
 
-    /// 复制之后切到远程桌面，输入窗口跟着出现时，把剪贴板文字放进输入框。
-    private func takeClipboardWhenSessionAppears() {
-        let front = remoteSessionIsFront()
+    /// 复制之后切到远程桌面，输入窗口跟着出现时，把剪贴板文字放进空的输入框。开着开关才做，且不覆盖草稿。
+    private func takeClipboardWhenSessionAppears(session: WindowList.Window) {
+        let front = remoteSessionIsFront(session: session)
         let appeared = front && !remoteSessionWasFront
         remoteSessionWasFront = front
-        guard appeared, isDocked, !isTyping else { return }
+        guard appeared, isDocked, !isTyping, Preferences.fillsFromClipboardWhenSessionAppears else { return }
+        guard textView.string.isEmpty else { return }
         let board = NSPasteboard.general
         let changeCount = board.changeCount
         guard changeCount != appliedClipboardChangeCount else { return }
@@ -638,17 +646,15 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     }
 
     /// 最前面的是远程桌面，不是这个 App 的主界面。
-    private func remoteSessionIsFront() -> Bool {
+    private func remoteSessionIsFront(session: WindowList.Window) -> Bool {
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID else { return false }
-        guard let session = WindowList.sessionWindow(of: targetPID), let frontWindow = WindowList.mainWindow(of: targetPID)
-        else { return false }
+        guard let frontWindow = WindowList.mainWindow(of: targetPID) else { return false }
         return frontWindow.id == session.id
     }
 
-    private func dockFrame(for edge: DockEdge) -> CGRect? {
-        guard let target = WindowList.sessionWindow(of: targetPID) else { return nil }
-        let cocoa = WindowList.cocoaRect(target.frame)
-        let size = resolvedDockSize(for: edge, target: target.frame)
+    private func dockFrame(for edge: DockEdge, session: WindowList.Window) -> CGRect {
+        let cocoa = WindowList.cocoaRect(session.frame)
+        let size = resolvedDockSize(for: edge, target: session.frame)
         return WindowDock.frame(target: cocoa, edge: edge, size: size)
     }
 
@@ -734,10 +740,10 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
             status.isHidden = true
             popover.close()
             // 三个窗口按钮已隐藏，选择控件贴到它们原来的那一行。左右边距跟上边距一样。
-            rootTop.constant = 6
-            rootLeading.constant = 6
-            rootTrailing.constant = -6
-            rootBottom.constant = -12
+            rootTop?.constant = 6
+            rootLeading?.constant = 6
+            rootTrailing?.constant = -6
+            rootBottom?.constant = -12
             rootStack.spacing = 8
             // 贴边后仍可拖边改宽高，只是不能整窗拖走。
             window.isMovable = false
@@ -747,13 +753,24 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         } else {
             status.isHidden = false
             if status.stringValue.isEmpty { status.stringValue = defaultStatus() }
-            rootTop.constant = 32
-            rootLeading.constant = 20
-            rootTrailing.constant = -20
-            rootBottom.constant = -16
+            rootTop?.constant = 32
+            rootLeading?.constant = 20
+            rootTrailing?.constant = -20
+            rootBottom?.constant = -16
             rootStack.spacing = 12
             window.isMovable = true
             window.styleMask.insert(.resizable)
+            applyUndockedWindowLevel()
+        }
+    }
+
+    /// 不贴边时按设置决定是否浮在其他窗口上面；贴边时始终跟远程桌面同一普通层级。
+    func applyUndockedWindowLevel() {
+        guard !isDocked else { return }
+        if Preferences.keepsWindowFloating {
+            window.level = .floating
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        } else {
             window.level = .normal
             window.collectionBehavior = []
         }
@@ -819,7 +836,8 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
                 topBar.insertArrangedSubview(chineseMode, at: min(4, topBar.arrangedSubviews.count))
             }
             if dockPopUp.superview !== topBar {
-                let index = topBar.arrangedSubviews.firstIndex { $0 === settingsButton } ?? topBar.arrangedSubviews.count
+                let index =
+                    topBar.arrangedSubviews.firstIndex { $0 === settingsButton } ?? topBar.arrangedSubviews.count
                 topBar.insertArrangedSubview(dockPopUp, at: index)
             }
             remoteMode.controlSize = .regular
@@ -831,7 +849,8 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
 
     private func startDockTimer() {
         guard followTimer == nil else { return }
-        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+        // 200 ms 足够跟着拖动，也少查几次窗口列表和辅助功能树。
+        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.syncDock()
             }
@@ -1000,7 +1019,16 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     // MARK: - TyperDelegate
 
     func typerActivateTarget() async -> Bool {
-        await TargetApp.activate(targetPID)
+        await activateTarget(parkMouse: Preferences.parksMouseInTargetWindow)
+    }
+
+    /// 校准只把目标切到前台，不挪鼠标，免得远程光标跟着跑。
+    func activateTargetForCalibration() async -> Bool {
+        await activateTarget(parkMouse: false)
+    }
+
+    private func activateTarget(parkMouse: Bool) async -> Bool {
+        await TargetApp.activate(targetPID, parkMouse: parkMouse)
     }
 
     func typerIsTargetFrontmost() -> Bool {
@@ -1018,7 +1046,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         guard windowMovedWhileTyping else { return false }
         windowMovedWhileTyping = false
         say(String(localized: "Typing… Press Esc to stop."))
-        return await TargetApp.activate(targetPID)
+        return await activateTarget(parkMouse: Preferences.parksMouseInTargetWindow)
     }
 
     func typerSwitchMacInputSource() async {

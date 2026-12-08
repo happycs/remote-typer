@@ -152,3 +152,6 @@
 "Bottom" = "Bottom";
 "Attach beside the target window, or leave this window where you put it" = "Attach beside the target window, or leave this window where you put it";
 "The target window isn't available, so RemoteTyper is no longer attached." = "The target window isn't available, so RemoteTyper is no longer attached.";
+"Keep the window above others when not docked" = "Keep the window above others when not docked";
+"Fill an empty draft from the clipboard when the remote session appears" = "Fill an empty draft from the clipboard when the remote session appears";
+"Move the mouse into the remote window before typing" = "Move the mouse into the remote window before typing";

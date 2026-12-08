@@ -152,3 +152,6 @@
 "Bottom" = "下边";
 "Attach beside the target window, or leave this window where you put it" = "贴到目标窗口旁边，或停在你自己摆的位置";
 "The target window isn't available, so RemoteTyper is no longer attached." = "目标窗口不在，已取消贴边。";
+"Keep the window above others when not docked" = "不贴边时让窗口浮在其他窗口上面";
+"Fill an empty draft from the clipboard when the remote session appears" = "切到远程桌面时，把剪贴板填进空的输入框";
+"Move the mouse into the remote window before typing" = "发送前把鼠标移进远程窗口";

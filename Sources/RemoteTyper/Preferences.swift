@@ -64,6 +64,24 @@ enum Preferences {
         set { defaults.set(newValue, forKey: "windowOpacity") }
     }
 
+    /// 不贴边时窗口是否浮在其他窗口上面。默认开着，方便对着远程桌面写；关掉后回到普通层级。
+    static var keepsWindowFloating: Bool {
+        get { defaults.object(forKey: "keepsWindowFloating") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "keepsWindowFloating") }
+    }
+
+    /// 贴边后切到远程桌面时，是否把剪贴板填进空的输入框。默认关着，避免未经确认就读剪贴板。
+    static var fillsFromClipboardWhenSessionAppears: Bool {
+        get { defaults.bool(forKey: "fillsFromClipboardWhenSessionAppears") }
+        set { defaults.set(newValue, forKey: "fillsFromClipboardWhenSessionAppears") }
+    }
+
+    /// 发送前是否把鼠标移进远程画面。UU 远程不这么做就收不到键；关掉后不挪鼠标。校准始终不挪。
+    static var parksMouseInTargetWindow: Bool {
+        get { defaults.object(forKey: "parksMouseInTargetWindow") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "parksMouseInTargetWindow") }
+    }
+
     /// 上次选中的目标 App。下次打开时如果它在运行，并且当时是贴边，就按它自己的参数贴回去。
     static var lastTargetAppID: String? {
         get { defaults.string(forKey: "lastTargetAppID") }
@@ -101,30 +119,6 @@ enum Preferences {
             profile[prefix + "W"] = clamped.width
             profile[prefix + "H"] = clamped.height
         }
-    }
-
-    /// 旧版把贴边存在全局键里。第一次遇到某个 App 时抄给它，避免升级后丢掉已经调好的尺寸。
-    static func migrateGlobalDockIfNeeded(into appID: String) {
-        guard defaults.object(forKey: "dockEdge") != nil else { return }
-        guard profile(for: appID).isEmpty else { return }
-        guard !defaults.bool(forKey: "dockGlobalMigrated") else { return }
-        var profile: [String: Any] = ["edge": defaults.integer(forKey: "dockEdge")]
-        if let width = defaults.object(forKey: "dockSideWidth") as? Double,
-            let height = defaults.object(forKey: "dockSideHeight") as? Double
-        {
-            profile["sideW"] = width
-            profile["sideH"] = height
-        }
-        if let width = defaults.object(forKey: "dockBarWidth") as? Double,
-            let height = defaults.object(forKey: "dockBarHeight") as? Double
-        {
-            profile["barW"] = width
-            profile["barH"] = height
-        }
-        var all = defaults.dictionary(forKey: "dockApps") ?? [:]
-        all[appID] = profile
-        defaults.set(all, forKey: "dockApps")
-        defaults.set(true, forKey: "dockGlobalMigrated")
     }
 
     private static func profile(for appID: String) -> [String: Any] {

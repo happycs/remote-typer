@@ -64,7 +64,9 @@ nonisolated enum WindowList {
     }
 
     private static func sizableWindows(of pid: pid_t) -> [Window] {
-        onScreenWindows().filter { $0.ownerPID == pid && $0.layer == 0 && $0.frame.width > 200 && $0.frame.height > 150 }
+        onScreenWindows().filter {
+            $0.ownerPID == pid && $0.layer == 0 && $0.frame.width > 200 && $0.frame.height > 150
+        }
     }
 
     /// 主界面窗口的位置。辅助功能不可用时返回 nil，调用方改用最前面的窗口。
@@ -101,10 +103,13 @@ nonisolated enum WindowList {
             AXUIElementCopyAttributeValue(element, kAXSizeAttribute as CFString, &sizeValue) == .success,
             let positionValue, let sizeValue
         else { return nil }
+        guard CFGetTypeID(positionValue) == AXValueGetTypeID(), CFGetTypeID(sizeValue) == AXValueGetTypeID()
+        else { return nil }
         var position = CGPoint.zero
         var size = CGSize.zero
-        guard AXValueGetValue(positionValue as! AXValue, .cgPoint, &position),
-            AXValueGetValue(sizeValue as! AXValue, .cgSize, &size)
+        let positionAX = unsafeDowncast(positionValue, to: AXValue.self)
+        let sizeAX = unsafeDowncast(sizeValue, to: AXValue.self)
+        guard AXValueGetValue(positionAX, .cgPoint, &position), AXValueGetValue(sizeAX, .cgSize, &size)
         else { return nil }
         return CGRect(origin: position, size: size)
     }
