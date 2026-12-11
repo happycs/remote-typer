@@ -76,12 +76,6 @@ enum Preferences {
         set { defaults.set(newValue, forKey: "fillsFromClipboardWhenSessionAppears") }
     }
 
-    /// 发送前是否把鼠标移进远程画面。UU 远程不这么做就收不到键；关掉后不挪鼠标。校准始终不挪。
-    static var parksMouseInTargetWindow: Bool {
-        get { defaults.object(forKey: "parksMouseInTargetWindow") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "parksMouseInTargetWindow") }
-    }
-
     /// 上次选中的目标 App。下次打开时如果它在运行，并且当时是贴边，就按它自己的参数贴回去。
     static var lastTargetAppID: String? {
         get { defaults.string(forKey: "lastTargetAppID") }
@@ -104,20 +98,21 @@ enum Preferences {
         }
     }
 
-    /// 这个 App 在左右或上下贴边上，使用者拖过之后记住的尺寸。没拖过则没有值。
-    static func savedDockSize(for edge: DockEdge, appID: String) -> CGSize? {
+    /// 这个 App 在这条边上拖过之后记住的厚度。左右是宽度，上下是高度；沿会话的那一边不记。
+    static func savedDockThickness(for edge: DockEdge, appID: String) -> CGFloat? {
         let profile = profile(for: appID)
-        let prefix = edge.isVertical ? "side" : "bar"
-        guard let width = number(profile[prefix + "W"]), let height = number(profile[prefix + "H"]) else { return nil }
-        return WindowDock.clamp(CGSize(width: width, height: height), for: edge)
+        let key = edge.isVertical ? "sideW" : "barH"
+        guard let value = number(profile[key]) else { return nil }
+        return WindowDock.clampThickness(value, for: edge)
     }
 
-    static func setDockSize(_ size: CGSize, for edge: DockEdge, appID: String) {
-        let clamped = WindowDock.clamp(size, for: edge)
-        let prefix = edge.isVertical ? "side" : "bar"
+    static func setDockThickness(_ thickness: CGFloat, for edge: DockEdge, appID: String) {
+        let clamped = WindowDock.clampThickness(thickness, for: edge)
+        let key = edge.isVertical ? "sideW" : "barH"
         update(appID) { profile in
-            profile[prefix + "W"] = clamped.width
-            profile[prefix + "H"] = clamped.height
+            profile[key] = clamped
+            // 沿会话的长度不再记住，避免远程窗口改宽高后还卡在旧尺寸。
+            profile.removeValue(forKey: edge.isVertical ? "sideH" : "barW")
         }
     }
 

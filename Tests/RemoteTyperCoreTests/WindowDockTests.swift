@@ -107,6 +107,18 @@ struct WindowDockTests {
         #expect(bar.height == WindowDock.barMinHeight)
     }
 
+    @Test("记住厚度后，沿会话的长度仍跟着会话窗口变")
+    func rememberedThicknessFollowsSessionLength() {
+        let wide = CGRect(x: 10, y: 10, width: 1419, height: 800)
+        let narrow = CGRect(x: 10, y: 10, width: 1138, height: 700)
+        let bar = WindowDock.size(for: .top, target: narrow, thickness: 94)
+        #expect(bar.width == 1138)
+        #expect(bar.height == 94)
+        let side = WindowDock.size(for: .left, target: wide, thickness: 160)
+        #expect(side.width == 160)
+        #expect(side.height == 800)
+    }
+
     private func expectOutside(_ frame: CGRect, of target: CGRect) {
         let overlap = frame.intersection(target)
         #expect(overlap.isNull || overlap.isEmpty || overlap.width * overlap.height < 1)

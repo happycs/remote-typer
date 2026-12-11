@@ -36,10 +36,11 @@ Chosen option: **2**.
   (`.floating` with `.canJoinAllSpaces` and `.fullScreenAuxiliary`), matching the
   previous layout. A setting turns that off when the user doesn't want it always
   on top.
-- Before typing, an optional setting parks the mouse inside the session window
-  with a move-only event (no click). Calibration never parks the mouse. The
-  coordinate conversion uses the primary screen's `maxY`, same as
-  `WindowList.cocoaRect`.
+- RemoteTyper never moves or clicks the mouse. Docking only remembers thickness
+  (side width or bar height); the length along the session always follows the
+  session window. Status stays visible in every dock layout. After sending, or
+  when the docked window becomes key, focus returns to RemoteTyper's text field
+  so keystrokes do not keep going to the remote app.
 - Filling the empty draft from the clipboard when the session appears is opt-in
   and never replaces text already in the field.
 - A 200 ms timer follows the session while docked and reuses one

@@ -119,7 +119,7 @@ final class SettingsViewController: NSViewController {
     }
 
     private func run(_ target: MainWindowController.CalibrationTarget, area: CGRect, usesWholeArea: Bool) async {
-        guard await host.activateTargetForCalibration() else {
+        guard await host.typerActivateTarget() else {
             say(String(localized: "Couldn't bring the target app to the front."))
             return
         }
@@ -276,9 +276,6 @@ final class SettingsModel {
     var fillsFromClipboardWhenSessionAppears = Preferences.fillsFromClipboardWhenSessionAppears {
         didSet { Preferences.fillsFromClipboardWhenSessionAppears = fillsFromClipboardWhenSessionAppears }
     }
-    var parksMouseInTargetWindow = Preferences.parksMouseInTargetWindow {
-        didSet { Preferences.parksMouseInTargetWindow = parksMouseInTargetWindow }
-    }
     var toggleKey = Preferences.toggleKey {
         didSet { Preferences.toggleKey = toggleKey }
     }
@@ -342,9 +339,6 @@ struct SettingsView: View {
                 Toggle(
                     String(localized: "Fill an empty draft from the clipboard when the remote session appears"),
                     isOn: $model.fillsFromClipboardWhenSessionAppears)
-                Toggle(
-                    String(localized: "Move the mouse into the remote window before typing"),
-                    isOn: $model.parksMouseInTargetWindow)
                 LabeledContent(String(localized: "Opacity")) {
                     Slider(value: $model.windowOpacity, in: 0.3...1)
                         .frame(width: 140)

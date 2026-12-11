@@ -25,24 +25,16 @@ enum TargetApp {
         NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
     }
 
-    /// 把目标 App 切到前台。`parkMouse` 为真时，再把鼠标移进远程画面（只移动，不点击）。
-    ///
-    /// UU 远程只有在鼠标位于远程画面内时才把键盘送给远程桌面。不要点击画面中央：
-    /// 点击会打在远程里别的地方，把使用者正在用的输入框弄失焦。校准不要挪鼠标。
+    /// 把目标 App 切到前台。不移动、不点击鼠标。
     @MainActor
-    static func activate(_ pid: pid_t, parkMouse: Bool) async -> Bool {
+    static func activate(_ pid: pid_t) async -> Bool {
         guard let app = NSRunningApplication(processIdentifier: pid) else { return false }
-        var parked = !parkMouse
-        for attempt in 0..<40 {
-            if isFrontmost(pid), !NSApp.isActive, parked { return true }
+        for _ in 0..<40 {
+            if isFrontmost(pid), !NSApp.isActive { return true }
             NSApp.yieldActivation(to: app)
             app.unhide()
             app.activate()
             raiseAndFocus(pid)
-            if parkMouse, attempt >= 4, !parked, isFrontmost(pid) {
-                parked = true
-                parkMouseInWindow(of: pid)
-            }
             try? await Task.sleep(for: .milliseconds(50))
         }
         return isFrontmost(pid)
@@ -63,21 +55,5 @@ enum TargetApp {
         AXUIElementPerformAction(window, kAXRaiseAction as CFString)
         AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
         AXUIElementSetAttributeValue(window, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-    }
-
-    /// 若鼠标已在目标窗口内则不动；否则移到窗口中央。只移动，不按下。
-    private static func parkMouseInWindow(of pid: pid_t) {
-        guard let frame = WindowList.sessionWindow(of: pid)?.frame else { return }
-        // 与 WindowList.cocoaRect 一样，用主屏的 maxY，多显示器时才对。
-        let screenHeight = NSScreen.screens.first?.frame.maxY ?? 0
-        let cocoa = NSEvent.mouseLocation
-        let mouse = CGPoint(x: cocoa.x, y: screenHeight - cocoa.y)
-        if frame.insetBy(dx: 4, dy: 4).contains(mouse) { return }
-        let point = CGPoint(x: frame.midX, y: frame.midY)
-        guard
-            let move = CGEvent(
-                mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)
-        else { return }
-        move.post(tap: .cghidEventTap)
     }
 }

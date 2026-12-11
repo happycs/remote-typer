@@ -50,16 +50,33 @@ public enum WindowDock {
 
     /// 这个应用还没在这条边上调整过时的尺寸。左右：最窄，高度跟目标窗口一样。上下：最矮，宽度跟目标窗口一样。
     public static func fittingSize(for edge: DockEdge, target: CGRect) -> CGSize {
-        let raw: CGSize =
-            edge.isVertical
-            ? CGSize(width: sideMinWidth, height: target.height)
-            : CGSize(width: target.width, height: barMinHeight)
+        size(for: edge, target: target, thickness: nil)
+    }
+
+    /// 沿会话窗口的长度始终跟会话走；只有厚度可以记住。左右记宽度，上下记高度。
+    public static func size(for edge: DockEdge, target: CGRect, thickness: CGFloat?) -> CGSize {
+        let raw: CGSize
+        if edge.isVertical {
+            raw = CGSize(width: thickness ?? sideMinWidth, height: target.height)
+        } else {
+            raw = CGSize(width: target.width, height: thickness ?? barMinHeight)
+        }
         return clamp(raw, for: edge)
+    }
+
+    /// 左右取宽度，上下取高度。
+    public static func thickness(of size: CGSize, for edge: DockEdge) -> CGFloat {
+        edge.isVertical ? size.width : size.height
     }
 
     public static func clamp(_ size: CGSize, for edge: DockEdge) -> CGSize {
         let minimum = minSize(for: edge)
         return CGSize(width: max(size.width, minimum.width), height: max(size.height, minimum.height))
+    }
+
+    public static func clampThickness(_ thickness: CGFloat, for edge: DockEdge) -> CGFloat {
+        let minimum = minSize(for: edge)
+        return max(thickness, edge.isVertical ? minimum.width : minimum.height)
     }
 
     private static func place(target: CGRect, edge: DockEdge, size: CGSize) -> CGRect {

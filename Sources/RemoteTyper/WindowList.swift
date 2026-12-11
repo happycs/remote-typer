@@ -53,14 +53,18 @@ nonisolated enum WindowList {
     /// 贴边和发送要跟着远程桌面，而不是这个 App 的主界面。
     ///
     /// UU 远程的主界面带工具栏和分栏；远程桌面窗口没有。主界面被点到最前面时，仍然贴在远程桌面窗口上。
-    /// 认不出结构时，退回最前面的普通窗口，别的远程软件还能用。
+    /// Horizon 等客户端的会话窗口也可能带工具栏，筛空时退回最前面的大窗口，别的远程软件还能贴边。
     static func sessionWindow(of pid: pid_t) -> Window? {
         let candidates = sizableWindows(of: pid)
-        guard let shells = shellFrames(of: pid) else { return candidates.first }
-        guard !shells.isEmpty else { return candidates.first }
-        return candidates.first { candidate in
+        guard !candidates.isEmpty else { return nil }
+        guard let shells = shellFrames(of: pid), !shells.isEmpty else { return candidates.first }
+        if let session = candidates.first(where: { candidate in
             !shells.contains { framesMatch($0, candidate.frame) }
+        }) {
+            return session
         }
+        // 筛空时选面积最大的，远程桌面通常比选择器窗口大。
+        return candidates.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
     }
 
     private static func sizableWindows(of pid: pid_t) -> [Window] {

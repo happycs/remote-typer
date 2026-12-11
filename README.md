@@ -50,10 +50,11 @@ if the text contains characters the current settings can't type, listing them.
 Use the dock control in the top row to pin RemoteTyper to the left, right, top or
 bottom of the remote desktop session window. While docked it follows that window and
 hides the chrome you don't need for typing; choose **Off** to put it back where it
-was. Docking remembers the edge and size per target app. Settings can turn off the
-usual floating window when undocked, optionally fill an empty draft from the
-clipboard when the remote session comes to the front, and control whether the mouse
-is moved into the remote window before typing.
+was. Docking remembers the edge and the thickness per target app; the length along
+the session window always matches the session. Settings can turn off the usual
+floating window when undocked, and optionally fill an empty draft from the
+clipboard when the remote session comes to the front. RemoteTyper never moves the
+mouse.
 
 ## Detecting the remote input method
 

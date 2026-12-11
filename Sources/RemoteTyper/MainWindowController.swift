@@ -65,6 +65,8 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     private var undockedFrame: CGRect?
     /// 跟随目标窗口改位置时，不算使用者在拖本窗口。
     private var adjustingDockFrame = false
+    /// 挪动贴边菜单时会触发它的 action，忽略这一下，避免刚选的边被清成「不贴边」。
+    private var ignoreDockEdgeChange = false
 
     override init() {
         window = NSWindow(
@@ -297,17 +299,22 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     /// 多行标签要知道可用宽度才能算出行数。
     func windowDidResize(_ notification: Notification) {
         updatePreviewWidth()
-        // 贴边跟随改位置时不要把尺寸写回偏好；使用者拖边改宽高时才记。
+        // 贴边跟随改位置时不要把厚度写回偏好；使用者拖边改厚度时才记。
         guard isDocked, !adjustingDockFrame, let edge = Preferences.dockEdge(for: targetAppKey() ?? ""),
             let key = targetAppKey()
         else { return }
-        Preferences.setDockSize(window.frame.size, for: edge, appID: key)
+        Preferences.setDockThickness(WindowDock.thickness(of: window.frame.size, for: edge), for: edge, appID: key)
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {
         guard isDocked, let key = targetAppKey(), let edge = Preferences.dockEdge(for: key) else { return }
-        Preferences.setDockSize(window.frame.size, for: edge, appID: key)
+        Preferences.setDockThickness(WindowDock.thickness(of: window.frame.size, for: edge), for: edge, appID: key)
         syncDock()
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        guard isDocked, !isTyping else { return }
+        focusDockedEditor()
     }
 
     private func updatePreviewWidth() {
@@ -581,6 +588,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     }
 
     @objc private func dockEdgeChanged() {
+        guard !ignoreDockEdgeChange else { return }
         guard let key = targetAppKey() else {
             say(String(localized: "Choose the target app at the top left first."))
             syncDockPopup()
@@ -658,12 +666,10 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         return WindowDock.frame(target: cocoa, edge: edge, size: size)
     }
 
-    /// 这个应用在这条边上拖过，就用记住的尺寸；没拖过就按边的方向用默认尺寸。
+    /// 沿会话的长度始终跟会话走；厚度用记住的，没有就用默认。
     private func resolvedDockSize(for edge: DockEdge, target: CGRect) -> CGSize {
-        if let key = targetAppKey(), let saved = Preferences.savedDockSize(for: edge, appID: key) {
-            return saved
-        }
-        return WindowDock.fittingSize(for: edge, target: target)
+        let thickness = targetAppKey().flatMap { Preferences.savedDockThickness(for: edge, appID: $0) }
+        return WindowDock.size(for: edge, target: target, thickness: thickness)
     }
 
     private func enterDock(_ frame: CGRect) {
@@ -706,20 +712,26 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     }
 
     /// 贴边后跟目标同一普通层级，并紧挨目标窗口。
-    /// 目标或本窗口在前台时抬到最前，避免活动监视器插进贴合缝；其它程序在前台时贴在目标正上方，一起留在下面。
+    /// 本窗口正在用或正在发送时抬到最前；其它程序在前台时只贴在目标正上方，不抢激活，免得键跑进远程。
     private func stickBesideTarget(windowID: CGWindowID) {
         window.level = .normal
         window.collectionBehavior = [.canJoinAllSpaces]
         window.ignoresMouseEvents = false
         window.hasShadow = true
         if window.alphaValue == 0 { window.alphaValue = Preferences.windowOpacity }
-        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        if front == targetPID || front == getpid() || isTyping || window.isKeyWindow {
+        if isTyping || NSApp.isActive || window.isKeyWindow {
             // 只 orderFront：若再 order 到目标上方，目标还在监视器下面时会把自己也拖下去。
             window.orderFront(nil)
         } else {
             window.order(.above, relativeTo: Int(windowID))
         }
+    }
+
+    /// 点贴边窗口后，本程序要成为当前应用，输入框拿到焦点。
+    private func focusDockedEditor() {
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(textView)
     }
 
     /// 贴边后藏起目标选择和设置。输入法、中文方式只留选择控件。
@@ -736,8 +748,9 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         setWindowButtonsHidden(docked)
         let besideField = docked && targetAppKey().flatMap { Preferences.dockEdge(for: $0) }?.isVertical == false
         placeSendButton(besideField: besideField)
+        // 贴边时也要能看见状态和错误，不能藏起来。
+        status.isHidden = false
         if docked {
-            status.isHidden = true
             popover.close()
             // 三个窗口按钮已隐藏，选择控件贴到它们原来的那一行。左右边距跟上边距一样。
             rootTop?.constant = 6
@@ -751,7 +764,6 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
             window.level = .normal
             window.collectionBehavior = [.canJoinAllSpaces]
         } else {
-            status.isHidden = false
             if status.stringValue.isEmpty { status.stringValue = defaultStatus() }
             rootTop?.constant = 32
             rootLeading?.constant = 20
@@ -794,24 +806,29 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         placeSendButton(besideField: !edge.isVertical)
     }
 
-    /// 上下贴边时发送按钮和输入框同一行；左右贴边或不贴边时回到底部单独一行。
+    /// 上下贴边时发送按钮和输入框同一行；状态仍留在底部，错误提示看得见。
+    /// 左右贴边或不贴边时，发送按钮回到底部单独一行。
     private func placeSendButton(besideField: Bool) {
         if besideField != sendBesideField {
             sendBesideField = besideField
             if besideField {
                 editorRow.addArrangedSubview(sendButton)
-                bottomBar.isHidden = true
             } else {
                 bottomBar.addArrangedSubview(sendButton)
-                bottomBar.isHidden = false
             }
         }
+        bottomBar.isHidden = false
         let stretch = !besideField && isDocked
         sendButton.setContentHuggingPriority(stretch ? .defaultLow : .required, for: .horizontal)
     }
 
     /// 贴边时把选择控件放到贴边栏里；取消贴边时放回顶栏原来的位置。
     private func placeModeControls(docked: Bool) {
+        ignoreDockEdgeChange = true
+        defer {
+            ignoreDockEdgeChange = false
+            syncDockPopup()
+        }
         if docked {
             let edge = targetAppKey().flatMap { Preferences.dockEdge(for: $0) }
             let horizontal = edge?.isVertical == false
@@ -989,6 +1006,8 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         case .failed(let message):
             say(message)
         }
+        // 发送结束后把焦点收回来，避免贴边窗口还在上面、键却继续进远程。
+        if isDocked { focusDockedEditor() }
     }
 
     private func setTyping(_ typing: Bool) {
@@ -1019,16 +1038,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     // MARK: - TyperDelegate
 
     func typerActivateTarget() async -> Bool {
-        await activateTarget(parkMouse: Preferences.parksMouseInTargetWindow)
-    }
-
-    /// 校准只把目标切到前台，不挪鼠标，免得远程光标跟着跑。
-    func activateTargetForCalibration() async -> Bool {
-        await activateTarget(parkMouse: false)
-    }
-
-    private func activateTarget(parkMouse: Bool) async -> Bool {
-        await TargetApp.activate(targetPID, parkMouse: parkMouse)
+        await TargetApp.activate(targetPID)
     }
 
     func typerIsTargetFrontmost() -> Bool {
@@ -1046,7 +1056,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         guard windowMovedWhileTyping else { return false }
         windowMovedWhileTyping = false
         say(String(localized: "Typing… Press Esc to stop."))
-        return await activateTarget(parkMouse: Preferences.parksMouseInTargetWindow)
+        return await TargetApp.activate(targetPID)
     }
 
     func typerSwitchMacInputSource() async {
